@@ -8,7 +8,7 @@
 
 See every key at a glance, create and edit keys without remembering `ssh-keygen` flags, and check that your setup is sound.
 
-![Platform](https://img.shields.io/badge/platform-Windows-0078D4)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-0078D4)
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -40,13 +40,15 @@ See every key at a glance, create and edit keys without remembering `ssh-keygen`
 **Backup**
 - Export all keys and groups as a ZIP, import them on another machine
 
-SSHy uses the OpenSSH `ssh-keygen` that ships with Windows 10 and 11. Your keys never leave your machine.
+SSHy uses the OpenSSH `ssh-keygen` that ships with Windows 10 and 11, macOS and Linux. Your keys never leave your machine.
 
 ## Download
 
 Get `SSHy-win-x64.exe` from [Releases](../../releases) and run it. No installer, no .NET runtime needed.
 
-A Linux build is published as well but has not been tested yet.
+**macOS:** download `SSHy-osx-arm64.zip` (Apple Silicon) or `SSHy-osx-x64.zip` (Intel), unzip and move `SSHy.app` to Applications. The app is not signed by Apple, so macOS blocks the first start. Right-click the app and choose **Open**, or run `xattr -dr com.apple.quarantine /Applications/SSHy.app` once.
+
+Linux and macOS builds are published as well but have not been tested yet.
 
 ## Security notes
 
@@ -62,7 +64,7 @@ A Linux build is published as well but has not been tested yet.
 | Groups | `%APPDATA%\SSHy\groups.json` |
 | History | `%APPDATA%\SSHy\history.log` |
 
-On Linux the app data folder is `~/.config/SSHy`.
+On Linux and macOS the app data folder is `~/.config/SSHy`.
 
 ## Building from source
 
@@ -79,7 +81,7 @@ Built with C# and [Avalonia](https://avaloniaui.net/).
 <details>
 <summary>Releasing</summary>
 
-Push a tag `vX.Y.Z`. GitHub Actions builds the Windows and Linux binaries and attaches them to a draft release. Run `git config core.hooksPath scripts/hooks` once to enable the changelog hook.
+Push a tag `vX.Y.Z`. GitHub Actions builds the Windows, Linux and macOS binaries and publishes the release. Run `git config core.hooksPath scripts/hooks` once to enable the changelog hook.
 
 </details>
 
