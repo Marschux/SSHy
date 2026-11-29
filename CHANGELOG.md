@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 00:34
+- Release v1.1.1
+- Remove a Host block from the ssh config on the edit page
+- Show the key's ssh config hosts on the edit page, add host inline instead of an expander
+
+
 ## 2026-11-30 00:20
 - Show the footer link as GitHub
 - Add footer with version, author and GitHub link; license holder Marschux
