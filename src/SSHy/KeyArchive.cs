@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using Avalonia.Media;
 
 namespace SSHy;
 
@@ -34,6 +35,34 @@ public static class KeyArchive
         return keys.Count;
     }
 
+    // Files ssh and sshd act on. An archive must never create them, not even disguised as a key.
+    static readonly HashSet<string> Reserved = new(StringComparer.OrdinalIgnoreCase)
+        { "config", "authorized_keys", "authorized_keys2", "known_hosts", "known_hosts.old", "rc", "environment" };
+
+    static string Read(ZipArchiveEntry entry)
+    {
+        using var reader = new StreamReader(entry.Open());
+        return reader.ReadToEnd();
+    }
+
+    // Only key pairs and lone public keys: a .pub must parse as a public key, a private key needs
+    // its .pub in the archive and must look like a private key. Everything else is skipped.
+    static bool IsKeyFile(ZipArchiveEntry entry, IReadOnlyDictionary<string, ZipArchiveEntry> byName)
+    {
+        var name = entry.FullName;
+        // Flat, plain file names only: blocks "../x", "sub/x" and absolute paths.
+        if (!KeyService.IsValidName(name) || entry.Length > MaxEntryBytes)
+            return false;
+        var keyName = name.EndsWith(".pub") ? name[..^4] : name;
+        if (Reserved.Contains(keyName) || !byName.TryGetValue(keyName + ".pub", out var pub)
+            || KeyService.Parse(pub.FullName, Read(pub)) is null)
+            return false;
+        if (name.EndsWith(".pub"))
+            return true;
+        var text = Read(entry).TrimStart();
+        return text.StartsWith("-----BEGIN ") && text.Contains("PRIVATE KEY-----");
+    }
+
     // Never overwrites: files that already exist are skipped and reported.
     public static ImportResult Import(Stream input, string dir, GroupStore store)
     {
@@ -42,17 +71,16 @@ public static class KeyArchive
         var imported = new List<string>();
         var skipped = new List<string>();
         var groups = new GroupData();
+        var byName = zip.Entries.GroupBy(e => e.FullName).ToDictionary(g => g.Key, g => g.First());
 
         foreach (var entry in zip.Entries)
         {
             if (entry.FullName == GroupsEntry)
             {
-                using var reader = new StreamReader(entry.Open());
-                groups = GroupStore.Parse(reader.ReadToEnd());
+                groups = GroupStore.Parse(Read(entry));
                 continue;
             }
-            // Flat, plain file names only: blocks "../x", "sub/x" and absolute paths.
-            if (!KeyService.IsValidName(entry.FullName) || entry.Length > MaxEntryBytes)
+            if (!IsKeyFile(entry, byName))
             {
                 skipped.Add($"{entry.FullName} (not a key file)");
                 continue;
@@ -78,7 +106,7 @@ public static class KeyArchive
             if (!importedKeys.Contains(key) || store.Get(key).Length > 0)
                 continue;
             if (groups.Groups.FirstOrDefault(g => g.Name == group) is { } withColor)
-                store.EnsureGroup(withColor);
+                store.EnsureGroup(Color.TryParse(withColor.Color, out _) ? withColor : withColor with { Color = store.NextColor() });
             store.Set(key, group);
         }
 

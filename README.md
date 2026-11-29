@@ -10,6 +10,12 @@ Small desktop tool to manage the SSH keys in your `~/.ssh` folder. Runs on Windo
 
 SSHy uses the OpenSSH `ssh-keygen` that ships with Windows 10/11 and every Linux distro. Keys never leave your machine.
 
+## Security notes
+
+- Exported archives contain your private keys as they are on disk. Keep them safe.
+- Import only takes key files: a `.pub` that parses as a public key, and a private key next to its `.pub`. Files such as `config` or `authorized_keys` are skipped.
+- Passphrases are handed to `ssh-keygen` as arguments. While it runs (a few milliseconds), other users on the same Linux machine can see them in the process list. On a shared Linux host, set or change passphrases with `ssh-keygen -p` in a terminal instead.
+
 ## Install
 
 Download the binary for your system from [Releases](../../releases) and run it. No installer, no runtime needed.

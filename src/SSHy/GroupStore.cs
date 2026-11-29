@@ -10,6 +10,7 @@ namespace SSHy;
 
 public record Group(string Name, string Color)
 {
+    [JsonIgnore]
     public IBrush Brush => Avalonia.Media.Brush.Parse(Color);
 }
 

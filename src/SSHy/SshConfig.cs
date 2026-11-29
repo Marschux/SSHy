@@ -213,10 +213,11 @@ public static class SshConfig
             RedirectStandardInput = true,
             CreateNoWindow = true,
         };
+        // "--": an alias starting with "-" stays a host name, never an ssh option.
         foreach (var arg in new[]
         {
             "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "IdentitiesOnly=yes",
-            "-o", "StrictHostKeyChecking=accept-new", "-i", keyPath, host, Probe,
+            "-o", "StrictHostKeyChecking=accept-new", "-i", keyPath, "--", host, Probe,
         })
             psi.ArgumentList.Add(arg);
 
