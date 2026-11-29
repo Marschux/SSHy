@@ -49,6 +49,21 @@ public partial class MainWindow : Window
         }
     }
 
+    int _logoClicks;
+    DateTime _lastLogoClick;
+
+    // Five quick clicks on the logo open the hidden memory game.
+    async void LogoPressed(object? sender, PointerPressedEventArgs e)
+    {
+        var now = DateTime.Now;
+        _logoClicks = now - _lastLogoClick < TimeSpan.FromSeconds(1) ? _logoClicks + 1 : 1;
+        _lastLogoClick = now;
+        if (_logoClicks < 5 || _pages.Count > 0)
+            return;
+        _logoClicks = 0;
+        await Open(new MemoryPage());
+    }
+
     void ShowPages(bool open)
     {
         MainContent.IsEnabled = Actions.IsVisible = !open;

@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SSHy.MemoryPage">
+  <StackPanel Margin="24,20,24,24" Spacing="16" HorizontalAlignment="Center">
+    <Grid ColumnDefinitions="*,Auto">
+      <StackPanel Spacing="2">
+        <TextBlock Text="Key Memory" Classes="title"/>
+        <TextBlock x:Name="Score" Classes="secondary" Text="Find the matching key glyphs."/>
+      </StackPanel>
+      <Button Grid.Column="1" Content="New game" Classes="subtle" VerticalAlignment="Top" Click="NewGame"/>
+    </Grid>
+    <UniformGrid x:Name="Board" Columns="4"/>
+  </StackPanel>
+
+  <UserControl.Styles>
+    <Style Selector="Button.card">
+      <Setter Property="Width" Value="84"/>
+      <Setter Property="Height" Value="84"/>
+      <Setter Property="Margin" Value="4"/>
+      <Setter Property="Padding" Value="10"/>
+      <Setter Property="MinWidth" Value="0"/>
+      <Setter Property="CornerRadius" Value="10"/>
+    </Style>
+  </UserControl.Styles>
+</UserControl>

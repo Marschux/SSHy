@@ -9,7 +9,7 @@
             Background="{DynamicResource LayerFillColorAltBrush}">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-          <Panel Width="34" Height="34">
+          <Panel Width="34" Height="34" PointerPressed="LogoPressed">
             <Border CornerRadius="8" Background="{DynamicResource AccentFillColorDefaultBrush}" Opacity="0.18"/>
             <!-- Key mark: a ring and a bit. -->
             <Path Fill="{DynamicResource AccentTextFillColorPrimaryBrush}" Stretch="Uniform" Margin="7"
