@@ -69,7 +69,7 @@
                 </StackPanel>
               </DataTemplate>
               <DataTemplate x:DataType="local:SshKey">
-                <Border Classes="row" Padding="14,12" Margin="0,0,0,4" CornerRadius="8"
+                <Border Classes="row" Tapped="RowTapped" Cursor="Hand" Padding="14,12" Margin="0,0,0,4" CornerRadius="8"
                         BorderThickness="3,0,0,0" BorderBrush="{Binding GroupBrush}">
                   <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                     <local:KeyGlyph Fingerprint="{Binding Fingerprint}" Width="40" Height="40"
@@ -90,10 +90,16 @@
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                       <Button Content="Copy key" Click="CopyPublicKey" MinWidth="96" ToolTip.Tip="Copy the public key to the clipboard"/>
-                      <Button Content="Test" Classes="subtle" Click="TestKey" IsVisible="{Binding CanTest}"
-                              ToolTip.Tip="Log in with only this key on every host that uses it, show the host name and whether sudo works without a password"/>
-                      <Button Content="Edit" Classes="subtle" Click="EditKey"/>
-                      <Button Content="Delete" Classes="subtle danger" Click="DeleteKey"/>
+                      <Button Content="⋯" Classes="subtle" MinWidth="40" FontSize="16" ToolTip.Tip="More actions">
+                        <Button.Flyout>
+                          <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="Test connection" Click="TestKey" IsVisible="{Binding CanTest}"
+                                      ToolTip.Tip="Log in with only this key on every host that uses it, show the host name and whether sudo works without a password"/>
+                            <MenuItem Header="Edit" Click="EditKey"/>
+                            <MenuItem Header="Delete" Click="DeleteKey"/>
+                          </MenuFlyout>
+                        </Button.Flyout>
+                      </Button>
                     </StackPanel>
                   </Grid>
                 </Border>

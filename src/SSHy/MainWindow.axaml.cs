@@ -3,11 +3,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 
 namespace SSHy;
 
@@ -104,14 +107,11 @@ public partial class MainWindow : Window
 
     async void TestKey(object? sender, RoutedEventArgs e)
     {
-        if (sender is not Button { DataContext: SshKey key } button)
+        if (sender is not Control { DataContext: SshKey key })
             return;
 
-        button.IsEnabled = false;
-        button.Content = "Testing…";
+        ShowStatus($"Testing {key.Name} on {string.Join(", ", key.Hosts)}…");
         var results = await Task.WhenAll(key.Hosts.Select(h => SshConfig.Test(h, key.PrivatePath)));
-        button.Content = "Test";
-        button.IsEnabled = true;
 
         var failed = results.Any(r => !r.Ok);
         var text = $"{key.Name}: " + string.Join("  ·  ", results.Select(r => r.Ok ? $"{r.Host} {r.Message}" : $"{r.Host} failed ({r.Message})"));
@@ -194,11 +194,21 @@ public partial class MainWindow : Window
             ShowStatus($"Added host {alias} to {ConfigPath}. Connect with: ssh {alias}");
     }
 
-    async void EditKey(object? sender, RoutedEventArgs e)
+    // Clicking a row edits the key; clicks on its buttons stay with the buttons.
+    void RowTapped(object? sender, TappedEventArgs e)
     {
-        if (sender is not Button { DataContext: SshKey key })
-            return;
+        if (sender is Control { DataContext: SshKey key } && e.Source is Visual v && v.FindAncestorOfType<Button>(includeSelf: true) is null)
+            Edit(key);
+    }
 
+    void EditKey(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: SshKey key })
+            Edit(key);
+    }
+
+    async void Edit(SshKey key)
+    {
         var encrypted = await Task.Run(() => KeyService.IsEncrypted(key));
         var dialog = new EditKeyPage(key, encrypted);
         if (!await Open(dialog))
@@ -212,7 +222,7 @@ public partial class MainWindow : Window
 
     async void DeleteKey(object? sender, RoutedEventArgs e)
     {
-        if (sender is not Button { DataContext: SshKey key })
+        if (sender is not Control { DataContext: SshKey key })
             return;
 
         var message = key.HasPrivate
