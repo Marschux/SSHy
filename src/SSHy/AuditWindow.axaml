@@ -21,33 +21,33 @@
 
     <TabControl>
       <TabItem Header="Checks">
-    <ScrollViewer>
-      <ItemsControl x:Name="FindingList">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="local:Finding">
-            <Border Padding="14,12" Margin="0,0,0,6" CornerRadius="8"
-                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
-              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                <Border Classes="severity" Classes.high="{Binding Severity, Converter={x:Static local:AuditWindow.IsHigh}}"
-                        Classes.medium="{Binding Severity, Converter={x:Static local:AuditWindow.IsMedium}}"
-                        VerticalAlignment="Top" Margin="0,2,0,0">
-                  <TextBlock Text="{Binding SeverityLabel}"/>
+        <ScrollViewer>
+          <ItemsControl x:Name="FindingList">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="local:Finding">
+                <Border Padding="14,12" Margin="0,0,0,6" CornerRadius="8"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <Border Classes="severity" Classes.high="{Binding Severity, Converter={x:Static local:AuditWindow.IsHigh}}"
+                            Classes.medium="{Binding Severity, Converter={x:Static local:AuditWindow.IsMedium}}"
+                            VerticalAlignment="Top" Margin="0,2,0,0">
+                      <TextBlock Text="{Binding SeverityLabel}"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="3">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Subject}" Classes="secondary" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                      <TextBlock Text="{Binding Detail}" Classes="secondary" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="{Binding FixLabel}" IsVisible="{Binding CanFix}"
+                            VerticalAlignment="Center" Click="FixFinding"/>
+                  </Grid>
                 </Border>
-                <StackPanel Grid.Column="1" Spacing="3">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
-                    <TextBlock Text="{Binding Subject}" Classes="secondary" TextTrimming="CharacterEllipsis"/>
-                  </StackPanel>
-                  <TextBlock Text="{Binding Detail}" Classes="secondary" TextWrapping="Wrap"/>
-                </StackPanel>
-                <Button Grid.Column="2" Content="{Binding FixLabel}" IsVisible="{Binding CanFix}"
-                        VerticalAlignment="Center" Click="FixFinding"/>
-              </Grid>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </ScrollViewer>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
       </TabItem>
       <TabItem Header="History">
         <Panel>
