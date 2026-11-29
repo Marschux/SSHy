@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30 00:14
+- Define classic Fluent resources the colour picker needs under Fluent2
+- Pick custom group colours from a colour field
+- Make the whole group header clickable and remember open groups
+- Rename groups, custom group colours, collapsible groups, Test button on key tiles
+
+
 ## 2026-11-29 23:47
 - Build macOS app bundles (arm64 and x64) in the release workflow
 
