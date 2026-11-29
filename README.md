@@ -28,7 +28,7 @@ See every key at a glance, create and edit keys without remembering `ssh-keygen`
 - Group keys with any colour; rename groups, collapse them in the list (the state is remembered)
 
 **ssh config**
-- Add a host to `~/.ssh/config` while creating or editing a key
+- Add a host to `~/.ssh/config` while creating or editing a key, see the hosts a key is used by and remove them
 - Renaming a key updates its `IdentityFile` lines
 - Test a key: log in to each of its hosts with only that key and see the host name and whether sudo works without a password
 
