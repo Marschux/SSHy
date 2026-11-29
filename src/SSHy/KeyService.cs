@@ -96,6 +96,31 @@ public static class KeyService
         return path;
     }
 
+    // First line of a PEM or OpenSSH private key file, e.g. "-----BEGIN OPENSSH PRIVATE KEY-----".
+    public static bool LooksPrivate(string text)
+    {
+        var first = text.TrimStart().Split('\n')[0].TrimEnd();
+        return first.StartsWith("-----BEGIN ") && first.EndsWith("PRIVATE KEY-----");
+    }
+
+    // Private keys without their .pub; Scan does not list them.
+    public static List<string> OrphanPrivateKeys(string dir) =>
+        !Directory.Exists(dir) ? [] : Directory.EnumerateFiles(dir)
+            .Where(p => !p.EndsWith(".pub") && !File.Exists(p + ".pub") && new FileInfo(p).Length < 64 * 1024
+                && LooksPrivate(File.ReadAllText(p)))
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    // Writes <key>.pub derived from the private key. Works without passphrase only.
+    public static void CreatePublic(string privatePath)
+    {
+        var (exit, error, output) = TryKeygen("-y", "-P", "", "-f", privatePath);
+        if (exit != 0)
+            throw new InvalidOperationException(
+                $"The key has a passphrase (or is unreadable): {error} Create it in a terminal: ssh-keygen -y -f \"{privatePath}\" > \"{privatePath}.pub\"");
+        File.WriteAllText(privatePath + ".pub", output.Trim() + "\n");
+    }
+
     public static bool IsEncrypted(SshKey key) =>
         key.HasPrivate && TryKeygen("-y", "-P", "", "-f", key.PrivatePath).Exit != 0;
 
@@ -161,12 +186,12 @@ public static class KeyService
 
     static void Keygen(params string[] args)
     {
-        var (exit, error) = TryKeygen(args);
+        var (exit, error, _) = TryKeygen(args);
         if (exit != 0)
             throw new InvalidOperationException(error.Length > 0 ? error : $"ssh-keygen failed ({exit}).");
     }
 
-    public static (int Exit, string Error) TryKeygen(params string[] args)
+    public static (int Exit, string Error, string Output) TryKeygen(params string[] args)
     {
         var psi = new ProcessStartInfo(KeygenPath, args)
         {
@@ -181,7 +206,7 @@ public static class KeyService
         var error = p.StandardError.ReadToEnd();
         stdout.Wait();
         p.WaitForExit();
-        return (p.ExitCode, error.Trim());
+        return (p.ExitCode, error.Trim(), stdout.Result);
     }
 
     static string ShortType(string type) => type switch

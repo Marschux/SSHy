@@ -16,6 +16,8 @@ public class AuditTests
             var good = KeyService.Create(dir, "good", "ed25519", "", "secret");
             KeyService.Create(dir, "plain", "ed25519", "", "");
             KeyService.TryKeygen("-q", "-t", "rsa", "-b", "2048", "-N", "", "-C", "", "-f", Path.Combine(dir, "rsa2048"));
+            KeyService.Create(dir, "nopub", "ed25519", "", "");
+            File.Delete(Path.Combine(dir, "nopub.pub"));
             File.Copy(Path.Combine(dir, "good"), Path.Combine(dir, "copy"));
             File.Copy(Path.Combine(dir, "good.pub"), Path.Combine(dir, "copy.pub"));
             var threeYearsAgo = DateTime.Now.AddYears(-3);
@@ -38,6 +40,9 @@ public class AuditTests
             Assert.DoesNotContain(findings, f => f.Title == "Private key readable by others");
             Assert.Equal(Severity.Medium, findings.First().Severity); // sorted, nothing High here
 
+            Assert.Equal(["Public key missing"], Titles("nopub"));
+            Audit.Fix(findings.Single(f => f.Fix == FixKind.CreatePublic), config);
+            Assert.NotNull(KeyService.Parse(Path.Combine(dir, "nopub.pub"), File.ReadAllText(Path.Combine(dir, "nopub.pub"))));
             Audit.Fix(findings.Single(f => f.Fix == FixKind.RemoveReference), config);
             Audit.Fix(findings.Single(f => f.Fix == FixKind.AddIdentitiesOnly), config);
             Assert.Equal(
@@ -47,7 +52,7 @@ public class AuditTests
                 File.ReadAllText(config));
 
             var after = Audit.Run(dir, config, DateTime.Now);
-            Assert.DoesNotContain(after, f => f.Fix is FixKind.RemoveReference or FixKind.AddIdentitiesOnly);
+            Assert.DoesNotContain(after, f => f.Fix is FixKind.RemoveReference or FixKind.AddIdentitiesOnly or FixKind.CreatePublic);
         }
         finally { Directory.Delete(dir, true); }
     }

@@ -10,7 +10,7 @@ namespace SSHy;
 
 public enum Severity { High, Medium, Low }
 
-public enum FixKind { None, Permissions, Passphrase, RemoveReference, AddIdentitiesOnly }
+public enum FixKind { None, Permissions, Passphrase, RemoveReference, AddIdentitiesOnly, CreatePublic }
 
 // One audit result. Subject is what it is about (a key or host); Fix says which button to offer.
 public record Finding(Severity Severity, string Title, string Subject, string Detail, FixKind Fix = FixKind.None)
@@ -24,6 +24,7 @@ public record Finding(Severity Severity, string Title, string Subject, string De
         FixKind.Passphrase => "Set passphrase",
         FixKind.RemoveReference => "Remove line",
         FixKind.AddIdentitiesOnly => "Add IdentitiesOnly",
+        FixKind.CreatePublic => "Create .pub",
         _ => "",
     };
     public string SeverityLabel => Severity.ToString();
@@ -74,6 +75,12 @@ public static class Audit
                 { Key = key });
         }
 
+        foreach (var path in KeyService.OrphanPrivateKeys(sshDir))
+            findings.Add(new(Severity.Low, "Public key missing", Path.GetFileName(path),
+                "SSHy lists keys by their .pub file, so this key is hidden. Create the .pub from the private key.",
+                FixKind.CreatePublic)
+            { Key = new SshKey(Path.GetFileName(path), path + ".pub", true, "", "", "") });
+
         foreach (var dup in keys.GroupBy(k => k.Fingerprint).Where(g => g.Count() > 1))
             findings.Add(new(Severity.Low, "Same key stored twice", string.Join(", ", dup.Select(k => k.Name)),
                 "These files hold the same key. Keep one and update the config to use it."));
@@ -104,6 +111,9 @@ public static class Audit
                 break;
             case FixKind.RemoveReference:
                 SshConfig.RemoveLine(configPath, finding.Ref!.Line, finding.Ref.Text);
+                break;
+            case FixKind.CreatePublic:
+                KeyService.CreatePublic(finding.Key!.PrivatePath);
                 break;
             case FixKind.AddIdentitiesOnly:
                 var text = finding.Ref!.Text;

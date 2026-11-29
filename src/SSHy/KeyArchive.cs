@@ -61,8 +61,7 @@ public static class KeyArchive
             return false;
         if (name.EndsWith(".pub"))
             return true;
-        var text = Read(entry).TrimStart();
-        return text.StartsWith("-----BEGIN ") && text.Contains("PRIVATE KEY-----");
+        return KeyService.LooksPrivate(Read(entry));
     }
 
     // Never overwrites: files that already exist are skipped and reported.
