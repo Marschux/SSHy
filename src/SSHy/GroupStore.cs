@@ -14,9 +14,10 @@ public record Group(string Name, string Color)
     public IBrush Brush => Avalonia.Media.Brush.Parse(Color);
 }
 
-public record GroupHeader(string Name, string Color, int Count)
+public record GroupHeader(string Name, string Color, int Count, bool Open)
 {
     public IBrush Brush => Avalonia.Media.Brush.Parse(Color);
+    public string Chevron => Open ? "▾" : "▸";
 }
 
 // An entry of the group dropdown; Name "" means no group.
@@ -60,17 +61,35 @@ public class GroupStore(string path)
         return Palette.FirstOrDefault(c => !used.Contains(c)) ?? Palette[used.Count % Palette.Length];
     }
 
-    public void AddGroup(string name, string color) => Update(d =>
+    public void AddGroup(string name, string color) => Update(d => d.Groups.Add(new(CheckName(d, name), color)));
+
+    // Renames a group and moves its keys along.
+    public void RenameGroup(string oldName, string newName) => Update(d =>
+    {
+        var i = d.Groups.FindIndex(g => g.Name == oldName);
+        if (i < 0 || newName.Trim() == oldName)
+            return;
+        newName = CheckName(d, newName, except: oldName);
+        d.Groups[i] = d.Groups[i] with { Name = newName };
+        foreach (var key in d.Keys.Where(k => k.Value == oldName).Select(k => k.Key).ToList())
+            d.Keys[key] = newName;
+    });
+
+    static string CheckName(GroupData d, string name, string? except = null)
     {
         name = name.Trim();
         if (name.Length == 0)
             throw new ArgumentException("Enter a group name.");
         if (name.Equals(Ungrouped, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException($"\"{Ungrouped}\" is reserved.");
-        if (d.Groups.Any(g => g.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+        if (d.Groups.Any(g => g.Name != except && g.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
             throw new ArgumentException($"A group named \"{name}\" already exists.");
-        d.Groups.Add(new(name, color));
-    });
+        return name;
+    }
+
+    // "#rgb", "#rrggbb" or a colour name -> "#RRGGBB"; null if it is no colour.
+    public static string? NormalizeColor(string text) =>
+        Color.TryParse(text.Trim(), out var c) && c.A == 255 ? $"#{c.R:X2}{c.G:X2}{c.B:X2}" : null;
 
     public void EnsureGroup(Group group) => Update(d =>
     {
@@ -116,8 +135,8 @@ public class GroupStore(string path)
     public void Remove(string keyName) => Update(d => d.Keys.Remove(keyName));
 
     // Flat list for the UI: header, its keys, next header ... Ungrouped last.
-    // Without any groups in use the headers are left out.
-    public static List<object> Arrange(List<SshKey> keys, GroupData data)
+    // Without any groups in use the headers are left out. With open given, only those groups show their keys.
+    public static List<object> Arrange(List<SshKey> keys, GroupData data, ISet<string>? open = null)
     {
         var colors = data.Groups.ToDictionary(g => g.Name, g => g.Color);
         var groups = keys
@@ -131,10 +150,11 @@ public class GroupStore(string path)
         var items = new List<object>();
         foreach (var g in groups)
         {
-            items.Add(g.Key.Length == 0
-                ? new GroupHeader(Ungrouped, "Transparent", g.Count())
-                : new GroupHeader(g.Key, colors[g.Key], g.Count()));
-            items.AddRange(g);
+            var name = g.Key.Length == 0 ? Ungrouped : g.Key;
+            var isOpen = open?.Contains(name) ?? true;
+            items.Add(new GroupHeader(name, g.Key.Length == 0 ? "Transparent" : colors[g.Key], g.Count(), isOpen));
+            if (isOpen)
+                items.AddRange(g);
         }
         return items;
     }

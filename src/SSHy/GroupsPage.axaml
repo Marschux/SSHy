@@ -7,7 +7,7 @@
       <StackPanel Spacing="2">
         <TextBlock Text="Groups" Classes="title"/>
         <TextBlock Classes="secondary" TextWrapping="Wrap"
-                   Text="Deleting a group keeps its keys; they become ungrouped."/>
+                   Text="Click a name to rename it. Deleting a group keeps its keys; they become ungrouped."/>
       </StackPanel>
 
       <TextBlock x:Name="NoGroups" Classes="secondary" Text="No groups yet."/>
@@ -19,7 +19,8 @@
               <Button Classes="subtle swatch" Click="PickColor" ToolTip.Tip="Change colour">
                 <Ellipse Width="16" Height="16" Fill="{Binding Brush}"/>
               </Button>
-              <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+              <TextBox Grid.Column="1" Text="{Binding Name, Mode=OneTime}" VerticalAlignment="Center" FontWeight="SemiBold"
+                       ToolTip.Tip="Rename: type and press Enter" KeyDown="NameKeyDown" LostFocus="NameLostFocus"/>
               <TextBlock Grid.Column="2" Text="{Binding KeyCount}" Classes="secondary" VerticalAlignment="Center"/>
               <Button Grid.Column="3" Content="Delete" Classes="subtle danger" Click="DeleteGroup"/>
             </Grid>

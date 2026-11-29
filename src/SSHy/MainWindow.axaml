@@ -64,11 +64,16 @@
           <ItemsControl x:Name="KeyList" MaxWidth="920" Margin="24,0,24,32">
             <ItemsControl.DataTemplates>
               <DataTemplate x:DataType="local:GroupHeader">
-                <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,22,0,8">
-                  <Ellipse Width="10" Height="10" Fill="{Binding Brush}" VerticalAlignment="Center"/>
-                  <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"/>
-                  <TextBlock Text="{Binding Count}" Classes="secondary" FontSize="14"/>
-                </StackPanel>
+                <Border Classes="header" Tapped="HeaderTapped" Cursor="Hand" Margin="0,14,0,4" Padding="4,6" CornerRadius="6">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding Chevron}" Width="12" FontSize="13" VerticalAlignment="Center" Classes="secondary"/>
+                    <Ellipse Width="10" Height="10" Fill="{Binding Brush}" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <Border Classes="count">
+                      <TextBlock Text="{Binding Count}"/>
+                    </Border>
+                  </StackPanel>
+                </Border>
               </DataTemplate>
               <DataTemplate x:DataType="local:SshKey">
                 <Border Classes="row" Tapped="RowTapped" Cursor="Hand" Padding="14,12" Margin="0,0,0,4" CornerRadius="8"
@@ -91,6 +96,8 @@
                                  Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                      <Button Content="Test" Classes="subtle" Click="TestKey" IsVisible="{Binding CanTest}"
+                              ToolTip.Tip="Log in with only this key on every host that uses it"/>
                       <Button Content="Copy key" Click="CopyPublicKey" MinWidth="96" ToolTip.Tip="Copy the public key to the clipboard"/>
                     </StackPanel>
                   </Grid>
@@ -115,6 +122,19 @@
     </Style>
     <Style Selector="Border.row:pointerover">
       <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+    </Style>
+    <Style Selector="Border.header:pointerover">
+      <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+    </Style>
+    <Style Selector="Border.count">
+      <Setter Property="CornerRadius" Value="9"/>
+      <Setter Property="Padding" Value="7,1"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+    </Style>
+    <Style Selector="Border.count > TextBlock">
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
     </Style>
     <Style Selector="Border.badge">
       <Setter Property="CornerRadius" Value="4"/>

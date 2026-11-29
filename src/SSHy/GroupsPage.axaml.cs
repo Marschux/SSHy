@@ -3,7 +3,9 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
+using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media;
 
 namespace SSHy;
@@ -41,9 +43,38 @@ public partial class GroupsPage : Page
         }));
     }
 
-    // Round colour buttons; the selected one gets a ring.
-    Control[] Swatches(string selected, Action<string> pick) =>
-        GroupStore.Palette.Select(color =>
+    // Round colour buttons, the selected one with a ring, plus a field for any other colour.
+    Control[] Swatches(string selected, Action<string> pick)
+    {
+        var colors = GroupStore.Palette.Contains(selected, StringComparer.OrdinalIgnoreCase)
+            ? GroupStore.Palette
+            : [.. GroupStore.Palette, selected];
+        var hex = new TextBox { Text = selected, Width = 90, VerticalAlignment = VerticalAlignment.Center };
+        ToolTip.SetTip(hex, "Own colour, e.g. #FF8800; Enter to apply");
+        void Apply()
+        {
+            if (GroupStore.NormalizeColor(hex.Text ?? "") is { } color)
+            {
+                if (!color.Equals(selected, StringComparison.OrdinalIgnoreCase))
+                    pick(color);
+            }
+            else
+                hex.Text = selected;
+        }
+        hex.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                Apply();
+            }
+        };
+        hex.LostFocus += (_, _) => Apply();
+        return [.. SwatchButtons(colors, selected, pick), hex];
+    }
+
+    Control[] SwatchButtons(string[] colors, string selected, Action<string> pick) =>
+        colors.Select(color =>
         {
             var isSelected = color.Equals(selected, StringComparison.OrdinalIgnoreCase);
             var button = new Button
@@ -80,6 +111,35 @@ public partial class GroupsPage : Page
             Refresh();
         }));
         flyout.ShowAt(button);
+    }
+
+    void NameKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true; // Enter would otherwise press a default button
+            RenameFrom(sender);
+        }
+    }
+
+    void NameLostFocus(object? sender, RoutedEventArgs e) => RenameFrom(sender);
+
+    void RenameFrom(object? sender)
+    {
+        if (sender is not TextBox { DataContext: GroupRow row } box || (box.Text ?? "").Trim() == row.Name)
+            return;
+        try
+        {
+            _store.RenameGroup(row.Name, box.Text ?? "");
+            ErrorText.IsVisible = false;
+            Refresh();
+        }
+        catch (ArgumentException ex)
+        {
+            box.Text = row.Name;
+            ErrorText.Text = ex.Message;
+            ErrorText.IsVisible = true;
+        }
     }
 
     void AddGroup(object? sender, RoutedEventArgs e)

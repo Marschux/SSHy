@@ -127,13 +127,25 @@ public partial class MainWindow : Window
             .Where(x => x.Key.Matches(query, x.Group))
             .Select(x => x.Key with { GroupBrush = brushes.GetValueOrDefault(x.Group) })
             .ToList();
-        KeyList.ItemsSource = GroupStore.Arrange(shown, data);
+        // Groups start collapsed; a search shows every match.
+        KeyList.ItemsSource = GroupStore.Arrange(shown, data, query.Length > 0 ? null : _open);
 
         SubTitle.Text = $"{KeyService.SshDir}  ·  {_keys.Count} {(_keys.Count == 1 ? "key" : "keys")}";
         EmptyHint.IsVisible = _keys.Count == 0;
         SearchBox.IsVisible = _keys.Count > 0;
         NoMatch.IsVisible = _keys.Count > 0 && shown.Count == 0;
         KeyScroll.IsVisible = shown.Count > 0;
+    }
+
+    readonly HashSet<string> _open = [];
+
+    void HeaderTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is not Control { DataContext: GroupHeader header } || SearchBox.Text?.Trim().Length > 0)
+            return;
+        if (!_open.Remove(header.Name))
+            _open.Add(header.Name);
+        Render();
     }
 
     async void OpenAudit(object? sender, RoutedEventArgs e)
@@ -254,6 +266,18 @@ public partial class MainWindow : Window
         Reload();
         if (dialog.Deleted)
             ShowStatus($"Deleted {key.Name}.");
+    }
+
+    async void TestKey(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: SshKey key } button)
+            return;
+        button.IsEnabled = false;
+        button.Content = "Testing…";
+        var (ok, text) = await EditKeyPage.RunTest(key);
+        ShowStatus($"Test of {key.Name}:\n{text}", error: !ok);
+        button.Content = "Test";
+        button.IsEnabled = true;
     }
 
     async void CopyPublicKey(object? sender, RoutedEventArgs e)

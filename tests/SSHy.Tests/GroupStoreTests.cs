@@ -35,6 +35,42 @@ public class GroupStoreTests
     }
 
     [Fact]
+    public void Rename_group_moves_its_keys()
+    {
+        var (store, _) = NewStore();
+        store.AddGroup("Work", "#3B82F6");
+        store.AddGroup("Home", "#10B981");
+        store.Set("a", "Work");
+        Assert.Throws<ArgumentException>(() => store.RenameGroup("Work", "home"));
+        Assert.Throws<ArgumentException>(() => store.RenameGroup("Work", " "));
+
+        store.RenameGroup("Work", " Job ");
+        Assert.Equal("Job", store.Get("a"));
+        Assert.Equal(["Home", "Job"], store.Groups().Select(g => g.Name));
+        store.RenameGroup("Job", "JOB"); // case change of its own name is allowed
+        Assert.Equal("JOB", store.Get("a"));
+    }
+
+    [Theory]
+    [InlineData("#f80", "#FF8800")]
+    [InlineData(" #12ab34 ", "#12AB34")]
+    [InlineData("red", "#FF0000")]
+    [InlineData("#8012ab34", null)] // transparent colours are not allowed
+    [InlineData("nope", null)]
+    public void NormalizeColor_accepts_only_opaque_colours(string text, string? expected) =>
+        Assert.Equal(expected, GroupStore.NormalizeColor(text));
+
+    [Fact]
+    public void Arrange_hides_keys_of_closed_groups()
+    {
+        var (store, _) = NewStore();
+        store.Set("w1", "Work");
+        var items = GroupStore.Arrange([Key("free"), Key("w1")], store.Load(), new HashSet<string> { "Ungrouped" });
+        Assert.Equal(["#Work:1:False", "#Ungrouped:1:True", "free"],
+            items.Select(i => i is GroupHeader h ? $"#{h.Name}:{h.Count}:{h.Open}" : ((SshKey)i).Name));
+    }
+
+    [Fact]
     public void Arrange_without_groups_has_no_headers()
     {
         var items = GroupStore.Arrange([Key("a"), Key("b")], NewStore().Store.Load());
