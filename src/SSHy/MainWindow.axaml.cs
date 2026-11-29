@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -19,6 +20,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        StatusList.ItemsSource = _status;
         FooterText.Text = $"SSHy v{typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  by Marschux  ·";
         Reload();
     }
@@ -175,16 +177,24 @@ public partial class MainWindow : Window
 
     static readonly FilePickerFileType[] ZipType = [new("ZIP archive") { Patterns = ["*.zip"] }];
 
-    void ShowStatus(string text, bool error = false)
+    readonly ObservableCollection<StatusMessage> _status = [];
+
+    // Errors stay longer, they usually need reading.
+    async void ShowStatus(string text, bool error = false)
     {
-        StatusText.Text = text;
         var key = error ? "SystemFillColorCriticalBackgroundBrush" : "SystemFillColorSuccessBackgroundBrush";
-        if (this.TryFindResource(key, ActualThemeVariant, out var brush))
-            StatusBar.Background = brush as IBrush;
-        StatusBar.IsVisible = true;
+        this.TryFindResource(key, ActualThemeVariant, out var brush);
+        var message = new StatusMessage(text, brush as IBrush);
+        _status.Add(message);
+        await Task.Delay(TimeSpan.FromSeconds(error ? 12 : 6));
+        _status.Remove(message);
     }
 
-    void DismissStatus(object? sender, RoutedEventArgs e) => StatusBar.IsVisible = false;
+    void DismissStatus(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: StatusMessage message })
+            _status.Remove(message);
+    }
 
     async void Export(object? sender, RoutedEventArgs e)
     {
@@ -301,4 +311,11 @@ public partial class MainWindow : Window
         await Task.Delay(1500);
         button.Content = "Copy key";
     }
+}
+
+// A class, not a record: two equal messages are still two entries to remove one by one.
+public class StatusMessage(string text, IBrush? background)
+{
+    public string Text => text;
+    public IBrush? Background => background;
 }

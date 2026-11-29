@@ -40,13 +40,19 @@
       </StackPanel>
     </Border>
 
-    <Border x:Name="StatusBar" DockPanel.Dock="Top" Padding="24,10" IsVisible="False"
-            Background="{DynamicResource SystemFillColorNeutralBackgroundBrush}">
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock x:Name="StatusText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13"/>
-        <Button Grid.Column="1" Content="Dismiss" Classes="subtle" MinWidth="0" Click="DismissStatus"/>
-      </Grid>
-    </Border>
+    <!-- Status messages stack, newest at the bottom, and hide themselves after a few seconds. -->
+    <ItemsControl x:Name="StatusList" DockPanel.Dock="Top">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="local:StatusMessage">
+          <Border Padding="24,10" Background="{Binding Background}">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13"/>
+              <Button Grid.Column="1" Content="Dismiss" Classes="subtle" MinWidth="0" Click="DismissStatus"/>
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
 
     <Panel>
       <DockPanel x:Name="MainContent">
