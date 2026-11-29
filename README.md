@@ -25,7 +25,7 @@ See every key at a glance, create and edit keys without remembering `ssh-keygen`
 - Create ED25519 or RSA 4096 keys, edit name, comment and passphrase, delete with confirmation
 - Copy a public key to the clipboard with one click
 - Search by name, comment, group or host
-- Group keys with colours
+- Group keys with any colour; rename groups, collapse them in the list (the state is remembered)
 
 **ssh config**
 - Add a host to `~/.ssh/config` while creating or editing a key
