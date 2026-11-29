@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-30 00:20
+- Show the footer link as GitHub
+- Add footer with version, author and GitHub link; license holder Marschux
+
+
 ## 2026-11-30 00:16
 - Release v1.1.0
 
