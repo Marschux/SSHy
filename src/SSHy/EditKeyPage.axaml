@@ -45,10 +45,15 @@
         <TextBlock Text="Hosts in ssh config" Classes="label"/>
         <ItemsControl x:Name="HostList">
           <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="x:String">
-              <Border Padding="10,6" Margin="0,0,0,4" CornerRadius="4"
+            <DataTemplate x:DataType="local:ConfigBlock">
+              <Border Padding="10,2,2,2" Margin="0,0,0,4" CornerRadius="4"
                       Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
-                <TextBlock Text="{Binding}" FontFamily="Cascadia Mono,Consolas,DejaVu Sans Mono,monospace" FontSize="13"/>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                             FontFamily="Cascadia Mono,Consolas,DejaVu Sans Mono,monospace" FontSize="13"/>
+                  <Button Grid.Column="1" Content="Remove" Classes="subtle danger" Click="RemoveHost"
+                          ToolTip.Tip="Remove this Host block from your ssh config"/>
+                </Grid>
               </Border>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

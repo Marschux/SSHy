@@ -22,6 +22,8 @@ public class ConfigBlock(string[] hosts, bool appliesToAll)
     public string HostName { get; set; } = "";
     public string User { get; set; } = "";
     public string Port { get; set; } = "";
+    public int StartLine { get; init; } = -1; // the Host/Match line, 0-based
+    public int EndLine { get; set; } = -1; // last setting of the block; comments and blank lines after it are not part of it
     public List<ConfigRef> Identities { get; } = [];
 
     // "tb5 → root@192.168.2.60:2222"; parts not set in the block are left out.
@@ -63,12 +65,29 @@ public static class SshConfig
         return result;
     }
 
-    // Host blocks that use the key, as "alias → user@host:port".
-    public static List<string> HostSummaries(string configPath, string keyName) =>
+    // Host blocks that use the key.
+    public static List<ConfigBlock> HostBlocks(string configPath, string keyName) =>
         Blocks(configPath)
             .Where(b => b.Hosts.Length > 0 && b.Identities.Any(id => id.KeyName == keyName))
-            .Select(b => b.Summary)
             .ToList();
+
+    // Removes a Host block as it was read. Fails if the config changed so that the block no longer
+    // starts at the same line with the same content.
+    public static void RemoveBlock(string configPath, ConfigBlock block)
+    {
+        var current = Blocks(configPath).FirstOrDefault(b => b.StartLine == block.StartLine);
+        if (current is null || current.EndLine != block.EndLine || current.Summary != block.Summary)
+            throw new InvalidOperationException("The ssh config changed in the meantime. Open the key again.");
+        var segments = File.ReadAllText(configPath).Split('\n').ToList();
+        var start = block.StartLine;
+        segments.RemoveRange(start, block.EndLine - start + 1);
+        // Drop the blank line that separated the block, so no double gap is left.
+        if (start > 0 && IsBlank(segments[start - 1]) && (start == segments.Count || IsBlank(segments[start])))
+            segments.RemoveAt(start - 1);
+        WriteAtomic(configPath, string.Join('\n', segments));
+    }
+
+    static bool IsBlank(string segment) => segment.Trim().Length == 0;
 
     // The config split into sections: the part before the first Host, then one per Host/Match line.
     // Only IdentityFiles inside the ssh dir are listed. Line numbers are 0-based.
@@ -88,20 +107,23 @@ public static class SshConfig
             if (line.Length == 0 || line.StartsWith('#'))
                 continue;
             var split = line.IndexOfAny([' ', '\t', '=']);
+            var keyword = split < 0 ? line : line[..split];
+            if (!keyword.Equals("Host", StringComparison.OrdinalIgnoreCase) && !keyword.Equals("Match", StringComparison.OrdinalIgnoreCase))
+                current.EndLine = i;
             if (split < 0)
                 continue;
-            var keyword = line[..split];
             var value = line[(split + 1)..].Trim().TrimStart('=').Trim();
 
             if (keyword.Equals("Host", StringComparison.OrdinalIgnoreCase))
             {
                 var patterns = value.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
-                current = new ConfigBlock(patterns.Where(h => h.IndexOfAny(['*', '?', '!']) < 0).ToArray(), patterns.Contains("*"));
+                current = new ConfigBlock(patterns.Where(h => h.IndexOfAny(['*', '?', '!']) < 0).ToArray(), patterns.Contains("*"))
+                { StartLine = i, EndLine = i };
                 blocks.Add(current);
             }
             else if (keyword.Equals("Match", StringComparison.OrdinalIgnoreCase))
             {
-                current = new ConfigBlock([], value.Equals("all", StringComparison.OrdinalIgnoreCase));
+                current = new ConfigBlock([], value.Equals("all", StringComparison.OrdinalIgnoreCase)) { StartLine = i, EndLine = i };
                 blocks.Add(current);
             }
             else if (keyword.Equals("IdentitiesOnly", StringComparison.OrdinalIgnoreCase))

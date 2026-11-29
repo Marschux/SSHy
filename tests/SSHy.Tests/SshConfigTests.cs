@@ -5,6 +5,26 @@ namespace SSHy.Tests;
 public class SshConfigTests
 {
     [Fact]
+    public void RemoveBlock_removes_only_the_block_and_its_gap()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var config = Path.Combine(dir, "config");
+            File.WriteAllText(config, "Host a\r\n  IdentityFile ~/.ssh/k\r\n\r\nHost b\r\n  HostName 1.2.3.4\r\n  IdentityFile ~/.ssh/k\r\n\r\n# keep me\r\nHost c\r\n  IdentityFile ~/.ssh/k\r\n");
+
+            var b = SshConfig.HostBlocks(config, "k").Single(x => x.Hosts[0] == "b");
+            SshConfig.RemoveBlock(config, b);
+            Assert.Equal("Host a\r\n  IdentityFile ~/.ssh/k\r\n\r\n# keep me\r\nHost c\r\n  IdentityFile ~/.ssh/k\r\n", File.ReadAllText(config));
+            Assert.Throws<InvalidOperationException>(() => SshConfig.RemoveBlock(config, b)); // stale: config changed
+
+            SshConfig.RemoveBlock(config, SshConfig.HostBlocks(config, "k").Single(x => x.Hosts[0] == "c"));
+            Assert.Equal("Host a\r\n  IdentityFile ~/.ssh/k\r\n\r\n# keep me\r\n", File.ReadAllText(config));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
     public void HostsByKey_maps_aliases_to_keys()
     {
         var dir = Directory.CreateTempSubdirectory().FullName;
@@ -37,8 +57,8 @@ public class SshConfigTests
             Assert.Equal(["tb1", "tb1-alt", "tb2"], map["id_tb"]);
             Assert.Empty(map["id_default"]);
             Assert.Empty(SshConfig.HostsByKey(Path.Combine(dir, "missing")));
-            Assert.Equal(["gitlab.com → gitlab.com"], SshConfig.HostSummaries(Path.Combine(dir, "config"), "id_gitlab"));
-            Assert.Equal(["tb1, tb1-alt", "tb2 → root@10.0.0.2:2222"], SshConfig.HostSummaries(Path.Combine(dir, "config"), "id_tb"));
+            Assert.Equal(["gitlab.com → gitlab.com"], SshConfig.HostBlocks(Path.Combine(dir, "config"), "id_gitlab").Select(b => b.Summary));
+            Assert.Equal(["tb1, tb1-alt", "tb2 → root@10.0.0.2:2222"], SshConfig.HostBlocks(Path.Combine(dir, "config"), "id_tb").Select(b => b.Summary));
         }
         finally { Directory.Delete(dir, true); }
     }

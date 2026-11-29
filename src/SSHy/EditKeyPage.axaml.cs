@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -39,9 +40,36 @@ public partial class EditKeyPage : Page
 
     void ShowHosts()
     {
-        var hosts = SshConfig.HostSummaries(SshConfig.DefaultPath, _key.Name);
+        var hosts = SshConfig.HostBlocks(SshConfig.DefaultPath, _key.Name);
         HostList.ItemsSource = hosts;
         NoHosts.IsVisible = hosts.Count == 0;
+    }
+
+    async void RemoveHost(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: ConfigBlock block })
+            return;
+        var message = $"The Host block {string.Join(", ", block.Hosts)} will be removed from {SshConfig.DefaultPath}.";
+        if (block.Identities.Select(id => id.KeyName).Distinct().Count() > 1)
+            message += "\n\nThe block also uses other keys; they lose this host as well.";
+        if (!await Open(new ConfirmPage(message)))
+            return;
+        try
+        {
+            SshConfig.RemoveBlock(SshConfig.DefaultPath, block);
+            History.Default.Add($"Removed host {string.Join(", ", block.Hosts)} from ssh config");
+            var hosts = SshConfig.HostsByKey(SshConfig.DefaultPath);
+            _key = _key with { Hosts = hosts.GetValueOrDefault(_key.Name) ?? [] };
+            TestButton.IsVisible = _key.CanTest;
+            ShowHosts();
+            ErrorText.IsVisible = false;
+            InfoText.Text = $"Removed host {string.Join(", ", block.Hosts)}.";
+            InfoText.IsVisible = true;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            ShowError(ex.Message);
+        }
     }
 
     void ChangePassToggled(object? sender, RoutedEventArgs e) =>
