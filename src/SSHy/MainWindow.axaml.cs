@@ -215,9 +215,23 @@ public partial class MainWindow : Window
             Edit(key);
     }
 
+    bool _openingEdit;
+
     async void Edit(SshKey key)
     {
-        var encrypted = await Task.Run(() => KeyService.IsEncrypted(key));
+        // The passphrase check takes a moment; a second click on the row meanwhile would open a second page.
+        if (_openingEdit)
+            return;
+        _openingEdit = true;
+        bool encrypted;
+        try
+        {
+            encrypted = await Task.Run(() => KeyService.IsEncrypted(key));
+        }
+        finally
+        {
+            _openingEdit = false;
+        }
         var dialog = new EditKeyPage(key, encrypted);
         if (!await Open(dialog))
             return;
