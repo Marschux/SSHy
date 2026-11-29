@@ -1,4 +1,8 @@
+using System.IO;
+using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
 
 namespace SSHy;
 
@@ -12,5 +16,16 @@ public partial class MainWindow : Window
         SubTitle.Text = $"{keys.Count} keys in {KeyService.SshDir}";
         EmptyHint.IsVisible = keys.Count == 0;
         KeyList.IsVisible = keys.Count > 0;
+    }
+
+    async void CopyPublicKey(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: SshKey key } button || Clipboard is null)
+            return;
+
+        await Clipboard.SetTextAsync(File.ReadAllText(key.PublicPath).Trim());
+        button.Content = "Copied";
+        await Task.Delay(1500);
+        button.Content = "Copy public key";
     }
 }
