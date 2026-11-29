@@ -9,6 +9,9 @@ namespace SSHy;
 public partial class EditKeyPage : Page
 {
     readonly SshKey _key;
+    readonly bool _encrypted;
+
+    public bool Deleted { get; private set; }
 
     public int ConfigUpdates { get; private set; }
     public string? AddedHost { get; private set; }
@@ -19,8 +22,11 @@ public partial class EditKeyPage : Page
     {
         InitializeComponent();
         _key = key;
+        _encrypted = encrypted;
         if (key is null)
             return;
+
+        TestButton.IsVisible = key.CanTest;
 
         Glyph.Fingerprint = key.Fingerprint;
         FingerprintText.Text = key.Fingerprint;
@@ -43,6 +49,43 @@ public partial class EditKeyPage : Page
         NoPassHint.IsVisible = string.IsNullOrEmpty(NewPassBox.Text);
 
     void Cancel(object? sender, RoutedEventArgs e) => Close(false);
+
+    async void Test(object? sender, RoutedEventArgs e)
+    {
+        TestButton.IsEnabled = false;
+        TestText.Text = $"Testing on {string.Join(", ", _key.Hosts)}…";
+        TestText.IsVisible = true;
+        var results = await Task.WhenAll(_key.Hosts.Select(h => SshConfig.Test(h, _key.PrivatePath)));
+        var text = string.Join("\n", results.Select(r => r.Ok ? $"{r.Host}: {r.Message}" : $"{r.Host}: failed ({r.Message})"));
+        if (results.Any(r => !r.Ok) && _encrypted)
+            text += "\nThe key has a passphrase: load it into ssh-agent (ssh-add) so the test can use it.";
+        TestText.Text = text;
+        TestButton.IsEnabled = true;
+    }
+
+    async void Delete(object? sender, RoutedEventArgs e)
+    {
+        var message = _key.HasPrivate
+            ? $"{_key.Name} and {_key.Name}.pub will be removed from your .ssh folder. This cannot be undone."
+            : $"{_key.Name}.pub will be removed from your .ssh folder. This cannot be undone.";
+        if (_key.HasHosts)
+            message += $"\n\nStill used by {string.Join(", ", _key.Hosts)} in your ssh config. Those logins will stop working.";
+        if (!await Open(new ConfirmPage(message)))
+            return;
+
+        try
+        {
+            KeyService.Delete(_key);
+            GroupStore.Default.Remove(_key.Name);
+            History.Default.Add($"Deleted key {_key.Name}");
+            Deleted = true;
+            Close(true);
+        }
+        catch (Exception ex)
+        {
+            ShowError($"Delete failed: {ex.Message}");
+        }
+    }
 
     async void Save(object? sender, RoutedEventArgs e)
     {

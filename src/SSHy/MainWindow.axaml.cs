@@ -105,21 +105,6 @@ public partial class MainWindow : Window
 
     void SearchChanged(object? sender, TextChangedEventArgs e) => Render();
 
-    async void TestKey(object? sender, RoutedEventArgs e)
-    {
-        if (sender is not Control { DataContext: SshKey key })
-            return;
-
-        ShowStatus($"Testing {key.Name} on {string.Join(", ", key.Hosts)}…");
-        var results = await Task.WhenAll(key.Hosts.Select(h => SshConfig.Test(h, key.PrivatePath)));
-
-        var failed = results.Any(r => !r.Ok);
-        var text = $"{key.Name}: " + string.Join("  ·  ", results.Select(r => r.Ok ? $"{r.Host} {r.Message}" : $"{r.Host} failed ({r.Message})"));
-        if (failed && !key.Unprotected)
-            text += "  The key has a passphrase: load it into ssh-agent (ssh-add) so the test can use it.";
-        ShowStatus(text, error: failed);
-    }
-
     static readonly FilePickerFileType[] ZipType = [new("ZIP archive") { Patterns = ["*.zip"] }];
 
     void ShowStatus(string text, bool error = false)
@@ -194,16 +179,10 @@ public partial class MainWindow : Window
             ShowStatus($"Added host {alias} to {ConfigPath}. Connect with: ssh {alias}");
     }
 
-    // Clicking a row edits the key; clicks on its buttons stay with the buttons.
+    // Clicking a row opens Edit (with Test and Delete); the Copy button keeps its own click.
     void RowTapped(object? sender, TappedEventArgs e)
     {
         if (sender is Control { DataContext: SshKey key } && e.Source is Visual v && v.FindAncestorOfType<Button>(includeSelf: true) is null)
-            Edit(key);
-    }
-
-    void EditKey(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Control { DataContext: SshKey key })
             Edit(key);
     }
 
@@ -214,37 +193,12 @@ public partial class MainWindow : Window
         if (!await Open(dialog))
             return;
         Reload();
+        if (dialog.Deleted)
+            ShowStatus($"Deleted {key.Name}.");
         if (dialog.ConfigUpdates > 0)
             ShowStatus($"Updated {dialog.ConfigUpdates} IdentityFile entries in {ConfigPath}.");
         if (dialog.AddedHost is { } alias)
             ShowStatus($"Added host {alias} to {ConfigPath}. Connect with: ssh {alias}");
-    }
-
-    async void DeleteKey(object? sender, RoutedEventArgs e)
-    {
-        if (sender is not Control { DataContext: SshKey key })
-            return;
-
-        var message = key.HasPrivate
-            ? $"{key.Name} and {key.Name}.pub will be removed from your .ssh folder. This cannot be undone."
-            : $"{key.Name}.pub will be removed from your .ssh folder. This cannot be undone.";
-        if (key.HasHosts)
-            message += $"\n\nStill used by {string.Join(", ", key.Hosts)} in your ssh config. Those logins will stop working.";
-        if (!await Open(new ConfirmPage(message)))
-            return;
-
-        try
-        {
-            KeyService.Delete(key);
-            GroupStore.Default.Remove(key.Name);
-            History.Default.Add($"Deleted key {key.Name}");
-        }
-        catch (Exception ex)
-        {
-            ShowStatus($"Delete failed: {ex.Message}", error: true);
-            return;
-        }
-        Reload();
     }
 
     async void CopyPublicKey(object? sender, RoutedEventArgs e)

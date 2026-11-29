@@ -90,16 +90,6 @@
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                       <Button Content="Copy key" Click="CopyPublicKey" MinWidth="96" ToolTip.Tip="Copy the public key to the clipboard"/>
-                      <Button Content="⋯" Classes="subtle" MinWidth="40" FontSize="16" ToolTip.Tip="More actions">
-                        <Button.Flyout>
-                          <MenuFlyout Placement="BottomEdgeAlignedRight">
-                            <MenuItem Header="Test connection" Click="TestKey" IsVisible="{Binding CanTest}"
-                                      ToolTip.Tip="Log in with only this key on every host that uses it, show the host name and whether sudo works without a password"/>
-                            <MenuItem Header="Edit" Click="EditKey"/>
-                            <MenuItem Header="Delete" Click="DeleteKey"/>
-                          </MenuFlyout>
-                        </Button.Flyout>
-                      </Button>
                     </StackPanel>
                   </Grid>
                 </Border>

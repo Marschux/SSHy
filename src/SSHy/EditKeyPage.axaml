@@ -59,12 +59,20 @@
         <local:HostForm x:Name="Host"/>
       </Expander>
 
+      <TextBlock x:Name="TestText" TextWrapping="Wrap" IsVisible="False"/>
       <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}" IsVisible="False"/>
 
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-        <Button Content="Cancel" Click="Cancel"/>
-        <Button Content="Save" Classes="accent" IsDefault="True" Click="Save"/>
-      </StackPanel>
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button x:Name="TestButton" Content="Test" Classes="subtle" Click="Test"
+                  ToolTip.Tip="Log in with only this key on every host that uses it, show the host name and whether sudo works without a password"/>
+          <Button Content="Delete" Classes="subtle danger" Click="Delete"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+          <Button Content="Cancel" Click="Cancel"/>
+          <Button Content="Save" Classes="accent" IsDefault="True" Click="Save"/>
+        </StackPanel>
+      </Grid>
     </StackPanel>
   </ScrollViewer>
 </UserControl>
