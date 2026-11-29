@@ -61,4 +61,27 @@
             <Setter Property="Padding" Value="5"/>
         </Style>
     </Application.Styles>
+
+    <!-- The colour picker's Fluent styles use these classic Fluent keys, which Fluent2 does not define. -->
+    <Application.Resources>
+        <ResourceDictionary>
+            <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="SystemControlBackgroundBaseLowBrush" Color="#33000000"/>
+                    <SolidColorBrush x:Key="SystemControlForegroundBaseHighBrush" Color="#E4000000"/>
+                    <SolidColorBrush x:Key="SystemControlForegroundListLowBrush" Color="#19000000"/>
+                    <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#663B82F6"/>
+                    <SolidColorBrush x:Key="TextControlBorderBrush" Color="#66000000"/>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="SystemControlBackgroundBaseLowBrush" Color="#33FFFFFF"/>
+                    <SolidColorBrush x:Key="SystemControlForegroundBaseHighBrush" Color="#FFFFFFFF"/>
+                    <SolidColorBrush x:Key="SystemControlForegroundListLowBrush" Color="#19FFFFFF"/>
+                    <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="#663B82F6"/>
+                    <SolidColorBrush x:Key="TextControlBorderBrush" Color="#66FFFFFF"/>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
 </Application>
