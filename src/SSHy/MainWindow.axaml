@@ -8,8 +8,13 @@
       <StackPanel Spacing="2">
         <TextBlock Text="SSH Keys" FontSize="24" FontWeight="SemiBold"/>
         <TextBlock x:Name="SubTitle" Opacity="0.6"/>
+        <TextBlock x:Name="StatusText" TextWrapping="Wrap" FontSize="12" IsVisible="False"/>
       </StackPanel>
-      <Button Grid.Column="1" Content="New key" Classes="accent" VerticalAlignment="Center" Click="NewKey"/>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Button Content="Import" Click="Import"/>
+        <Button Content="Export" Click="Export"/>
+        <Button Content="New key" Classes="accent" Click="NewKey"/>
+      </StackPanel>
     </Grid>
 
     <TextBlock x:Name="EmptyHint" IsVisible="False" Opacity="0.6"

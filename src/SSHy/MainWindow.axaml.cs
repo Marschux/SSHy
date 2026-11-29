@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
 
 namespace SSHy;
 
@@ -22,6 +24,64 @@ public partial class MainWindow : Window
         SubTitle.Text = $"{keys.Count} keys in {KeyService.SshDir}";
         EmptyHint.IsVisible = keys.Count == 0;
         KeyScroll.IsVisible = keys.Count > 0;
+    }
+
+    static readonly FilePickerFileType[] ZipType = [new("ZIP archive") { Patterns = ["*.zip"] }];
+
+    void ShowStatus(string text, bool error = false)
+    {
+        StatusText.Text = text;
+        StatusText.Foreground = error ? Brushes.IndianRed : Brushes.Gray;
+        StatusText.IsVisible = true;
+    }
+
+    async void Export(object? sender, RoutedEventArgs e)
+    {
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "Export keys (includes private keys)",
+            SuggestedFileName = "sshy-keys.zip",
+            FileTypeChoices = ZipType,
+        });
+        if (file is null)
+            return;
+
+        try
+        {
+            await using var stream = await file.OpenWriteAsync();
+            var count = KeyArchive.Export(KeyService.SshDir, GroupStore.Default, stream);
+            ShowStatus($"Exported {count} keys to {file.Name}. The archive contains private keys, keep it safe.");
+        }
+        catch (Exception ex)
+        {
+            ShowStatus($"Export failed: {ex.Message}", error: true);
+        }
+    }
+
+    async void Import(object? sender, RoutedEventArgs e)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Import keys",
+            FileTypeFilter = ZipType,
+        });
+        if (files is not [var file])
+            return;
+
+        try
+        {
+            await using var stream = await file.OpenReadAsync();
+            var result = KeyArchive.Import(stream, KeyService.SshDir, GroupStore.Default);
+            Reload();
+            var text = $"Imported {result.Imported.Count} files.";
+            if (result.Skipped.Count > 0)
+                text += $" Skipped: {string.Join(", ", result.Skipped)}";
+            ShowStatus(text);
+        }
+        catch (Exception ex)
+        {
+            ShowStatus($"Import failed: {ex.Message}", error: true);
+        }
     }
 
     async void NewKey(object? sender, RoutedEventArgs e)
@@ -58,7 +118,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            SubTitle.Text = $"Delete failed: {ex.Message}";
+            ShowStatus($"Delete failed: {ex.Message}", error: true);
             return;
         }
         Reload();
