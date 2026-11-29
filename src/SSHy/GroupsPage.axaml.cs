@@ -43,38 +43,18 @@ public partial class GroupsPage : Page
         }));
     }
 
-    // Round colour buttons, the selected one with a ring, plus a field for any other colour.
+    // Palette for a new group, plus a button to any other colour.
     Control[] Swatches(string selected, Action<string> pick)
     {
-        var colors = GroupStore.Palette.Contains(selected, StringComparer.OrdinalIgnoreCase)
-            ? GroupStore.Palette
-            : [.. GroupStore.Palette, selected];
-        var hex = new TextBox { Text = selected, Width = 90, VerticalAlignment = VerticalAlignment.Center };
-        ToolTip.SetTip(hex, "Own colour, e.g. #FF8800; Enter to apply");
-        void Apply()
-        {
-            if (GroupStore.NormalizeColor(hex.Text ?? "") is { } color)
-            {
-                if (!color.Equals(selected, StringComparison.OrdinalIgnoreCase))
-                    pick(color);
-            }
-            else
-                hex.Text = selected;
-        }
-        hex.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Enter)
-            {
-                e.Handled = true;
-                Apply();
-            }
-        };
-        hex.LostFocus += (_, _) => Apply();
-        return [.. SwatchButtons(colors, selected, pick), hex];
+        var custom = new Button { Content = "Custom…", Classes = { "subtle" }, VerticalAlignment = VerticalAlignment.Center };
+        custom.Click += (_, _) => ShowColorField(custom, selected, pick, withPalette: false);
+        return [.. SwatchButtons(selected, pick), custom];
     }
 
-    Control[] SwatchButtons(string[] colors, string selected, Action<string> pick) =>
-        colors.Select(color =>
+    // Round colour buttons, the selected one with a ring; a custom colour is shown after the palette.
+    Control[] SwatchButtons(string selected, Action<string> pick) =>
+        (GroupStore.Palette.Contains(selected, StringComparer.OrdinalIgnoreCase) ? GroupStore.Palette : [.. GroupStore.Palette, selected])
+        .Select(color =>
         {
             var isSelected = color.Equals(selected, StringComparison.OrdinalIgnoreCase);
             var button = new Button
@@ -102,15 +82,41 @@ public partial class GroupsPage : Page
         if (sender is not Button { DataContext: GroupRow row } button)
             return;
         var current = _store.Groups().First(g => g.Name == row.Name).Color;
-        var panel = new WrapPanel { MaxWidth = 240 };
-        var flyout = new Flyout { Content = panel };
-        panel.Children.AddRange(Swatches(current, color =>
+        ShowColorField(button, current, color =>
         {
             _store.SetColor(row.Name, color);
-            flyout.Hide();
             Refresh();
-        }));
-        flyout.ShowAt(button);
+        }, withPalette: true);
+    }
+
+    // Colour field (spectrum + hex) in a flyout; Use applies it.
+    void ShowColorField(Control anchor, string current, Action<string> pick, bool withPalette)
+    {
+        var flyout = new Flyout();
+        void Pick(string color)
+        {
+            flyout.Hide();
+            pick(color);
+        }
+        var view = new ColorView
+        {
+            Color = Color.Parse(current),
+            IsAlphaEnabled = false,
+            IsAlphaVisible = false,
+            IsColorPaletteVisible = false,
+        };
+        var use = new Button { Content = "Use colour", Classes = { "accent" }, HorizontalAlignment = HorizontalAlignment.Right };
+        use.Click += (_, _) => Pick(GroupStore.NormalizeColor(view.Color.ToString()) ?? current);
+        var panel = new StackPanel { Spacing = 10 };
+        if (withPalette)
+        {
+            var swatches = new WrapPanel();
+            swatches.Children.AddRange(SwatchButtons(current, Pick));
+            panel.Children.Add(swatches);
+        }
+        panel.Children.AddRange([view, use]);
+        flyout.Content = panel;
+        flyout.ShowAt(anchor);
     }
 
     void NameKeyDown(object? sender, KeyEventArgs e)
