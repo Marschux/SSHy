@@ -31,6 +31,7 @@ public class GroupData
 {
     public List<Group> Groups { get; set; } = [];
     public Dictionary<string, string> Keys { get; set; } = []; // key name -> group name
+    public HashSet<string> Open { get; set; } = []; // expanded groups in the list, incl. "Ungrouped"
 }
 
 // Groups (name + colour) and which key belongs to which, stored as JSON.
@@ -73,6 +74,14 @@ public class GroupStore(string path)
         d.Groups[i] = d.Groups[i] with { Name = newName };
         foreach (var key in d.Keys.Where(k => k.Value == oldName).Select(k => k.Key).ToList())
             d.Keys[key] = newName;
+        if (d.Open.Remove(oldName))
+            d.Open.Add(newName);
+    });
+
+    public void ToggleOpen(string name) => Update(d =>
+    {
+        if (!d.Open.Remove(name))
+            d.Open.Add(name);
     });
 
     static string CheckName(GroupData d, string name, string? except = null)
@@ -108,6 +117,7 @@ public class GroupStore(string path)
     public void DeleteGroup(string name) => Update(d =>
     {
         d.Groups.RemoveAll(g => g.Name == name);
+        d.Open.Remove(name);
         foreach (var key in d.Keys.Where(k => k.Value == name).Select(k => k.Key).ToList())
             d.Keys.Remove(key);
     });

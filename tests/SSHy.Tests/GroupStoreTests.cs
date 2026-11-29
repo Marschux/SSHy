@@ -41,6 +41,7 @@ public class GroupStoreTests
         store.AddGroup("Work", "#3B82F6");
         store.AddGroup("Home", "#10B981");
         store.Set("a", "Work");
+        store.ToggleOpen("Work");
         Assert.Throws<ArgumentException>(() => store.RenameGroup("Work", "home"));
         Assert.Throws<ArgumentException>(() => store.RenameGroup("Work", " "));
 
@@ -49,6 +50,9 @@ public class GroupStoreTests
         Assert.Equal(["Home", "Job"], store.Groups().Select(g => g.Name));
         store.RenameGroup("Job", "JOB"); // case change of its own name is allowed
         Assert.Equal("JOB", store.Get("a"));
+        Assert.Equal(["JOB"], store.Load().Open); // open state is saved and follows the rename
+        store.ToggleOpen("JOB");
+        Assert.Empty(store.Load().Open);
     }
 
     [Theory]

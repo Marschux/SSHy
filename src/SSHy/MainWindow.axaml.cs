@@ -127,8 +127,8 @@ public partial class MainWindow : Window
             .Where(x => x.Key.Matches(query, x.Group))
             .Select(x => x.Key with { GroupBrush = brushes.GetValueOrDefault(x.Group) })
             .ToList();
-        // Groups start collapsed; a search shows every match.
-        KeyList.ItemsSource = GroupStore.Arrange(shown, data, query.Length > 0 ? null : _open);
+        // Groups start collapsed and remember their state; a search shows every match.
+        KeyList.ItemsSource = GroupStore.Arrange(shown, data, query.Length > 0 ? null : data.Open);
 
         SubTitle.Text = $"{KeyService.SshDir}  ·  {_keys.Count} {(_keys.Count == 1 ? "key" : "keys")}";
         EmptyHint.IsVisible = _keys.Count == 0;
@@ -137,14 +137,11 @@ public partial class MainWindow : Window
         KeyScroll.IsVisible = shown.Count > 0;
     }
 
-    readonly HashSet<string> _open = [];
-
     void HeaderTapped(object? sender, TappedEventArgs e)
     {
         if (sender is not Control { DataContext: GroupHeader header } || SearchBox.Text?.Trim().Length > 0)
             return;
-        if (!_open.Remove(header.Name))
-            _open.Add(header.Name);
+        GroupStore.Default.ToggleOpen(header.Name);
         Render();
     }
 
