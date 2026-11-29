@@ -22,7 +22,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      # .editorconfig wants CRLF; Linux checkouts have LF, so format is checked on Windows only.
       - run: dotnet format --verify-no-changes
+        if: runner.os == 'Windows'
       - run: dotnet test
       - run: dotnet publish src/SSHy -c Release -r ${{ matrix.rid }} -o publish
       - run: mv publish/SSHy.exe SSHy-${{ matrix.rid }}.exe
