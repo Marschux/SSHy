@@ -32,6 +32,14 @@
       </Grid>
     </Border>
 
+    <Border DockPanel.Dock="Bottom" Padding="24,6" Background="{DynamicResource LayerFillColorAltBrush}">
+      <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+        <TextBlock x:Name="FooterText" Classes="secondary" FontSize="12" VerticalAlignment="Center"/>
+        <Button Content="github.com/Marschux/SSHy" Classes="subtle" FontSize="12" Padding="4,2" MinWidth="0"
+                Click="OpenGitHub"/>
+      </StackPanel>
+    </Border>
+
     <Border x:Name="StatusBar" DockPanel.Dock="Top" Padding="24,10" IsVisible="False"
             Background="{DynamicResource SystemFillColorNeutralBackgroundBrush}">
       <Grid ColumnDefinitions="*,Auto">

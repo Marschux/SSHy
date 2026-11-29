@@ -19,8 +19,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        FooterText.Text = $"SSHy v{typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}  ·  by Marschux  ·";
         Reload();
     }
+
+    async void OpenGitHub(object? sender, RoutedEventArgs e) =>
+        await Launcher.LaunchUriAsync(new Uri("https://github.com/Marschux/SSHy"));
 
     static string ConfigPath => SshConfig.DefaultPath;
 
