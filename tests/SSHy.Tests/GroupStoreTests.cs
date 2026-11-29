@@ -35,21 +35,6 @@ public class GroupStoreTests
     }
 
     [Fact]
-    public void Old_flat_format_is_migrated()
-    {
-        var (store, path) = NewStore();
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, """{ "id_a": "Gitlab", "id_b": "Gitlab", "id_c": "Home" }""");
-
-        Assert.Equal(["Gitlab", "Home"], store.Groups().Select(g => g.Name));
-        Assert.Equal("Gitlab", store.Get("id_b"));
-
-        store.Remove("id_c"); // first write saves the new format
-        Assert.Contains("\"groups\"", File.ReadAllText(path));
-        Assert.Equal("Gitlab", store.Get("id_a"));
-    }
-
-    [Fact]
     public void Arrange_without_groups_has_no_headers()
     {
         var items = NewStore().Store.Arrange([Key("a"), Key("b")]);

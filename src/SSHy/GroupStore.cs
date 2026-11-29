@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Avalonia.Media;
 
@@ -46,23 +45,7 @@ public class GroupStore(string path)
 
     public GroupData Load() => File.Exists(path) ? Parse(File.ReadAllText(path)) : new();
 
-    // Also reads the first format, a flat { "key": "group" } map, giving its groups palette colours.
-    public static GroupData Parse(string json)
-    {
-        var node = JsonNode.Parse(json) as JsonObject;
-        if (node is null)
-            return new();
-        if (node.ContainsKey("groups") || node.ContainsKey("keys"))
-            return JsonSerializer.Deserialize(json, GroupJson.Default.GroupData) ?? new();
-
-        var data = new GroupData();
-        foreach (var (key, value) in node)
-            if (value?.GetValue<string>() is { Length: > 0 } group)
-                data.Keys[key] = group;
-        foreach (var name in data.Keys.Values.Distinct())
-            data.Groups.Add(new(name, Palette[data.Groups.Count % Palette.Length]));
-        return data;
-    }
+    public static GroupData Parse(string json) => JsonSerializer.Deserialize(json, GroupJson.Default.GroupData) ?? new();
 
     public static string Serialize(GroupData data) => JsonSerializer.Serialize(data, GroupJson.Default.GroupData);
 
