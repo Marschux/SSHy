@@ -63,6 +63,12 @@ public partial class MainWindow : Window
         KeyScroll.IsVisible = shown.Count > 0;
     }
 
+    async void OpenAudit(object? sender, RoutedEventArgs e)
+    {
+        await new AuditWindow().ShowDialog<bool>(this);
+        Reload(); // fixes may have changed keys or the config
+    }
+
     async void ManageGroups(object? sender, RoutedEventArgs e)
     {
         await new GroupsWindow().ShowDialog<bool>(this);

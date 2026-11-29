@@ -11,6 +11,18 @@ public record ConnectionResult(string Host, bool Ok, string Message);
 
 public record HostEntry(string Alias, string HostName, string User, int? Port);
 
+// An IdentityFile line: where it is, which key it names, and its exact text.
+public record ConfigRef(int Line, string KeyName, string Text);
+
+public class ConfigBlock(int line, string[] hosts, bool appliesToAll)
+{
+    public int Line => line;
+    public string[] Hosts => hosts;
+    public bool AppliesToAll => appliesToAll; // "Host *" or "Match all"
+    public bool IdentitiesOnly { get; set; }
+    public List<ConfigRef> Identities { get; } = [];
+}
+
 // Reads ~/.ssh/config to find which Host aliases use which key, and tests logins through them.
 public static class SshConfig
 {
@@ -26,18 +38,34 @@ public static class SshConfig
             .Contains(value.TrimEnd('/', '\\'), StringComparer.OrdinalIgnoreCase);
 
     // key name -> host aliases. Wildcard hosts (*, ?, !) and Match blocks are skipped.
-    // ponytail: Include directives are not followed.
     public static Dictionary<string, List<string>> HostsByKey(string configPath)
     {
         var result = new Dictionary<string, List<string>>();
+        foreach (var block in Blocks(configPath))
+            foreach (var id in block.Identities)
+            {
+                if (!result.TryGetValue(id.KeyName, out var list))
+                    result[id.KeyName] = list = [];
+                list.AddRange(block.Hosts.Except(list));
+            }
+        return result;
+    }
+
+    // The config split into sections: the part before the first Host, then one per Host/Match line.
+    // Only IdentityFiles inside the ssh dir are listed. Line numbers are 0-based.
+    // ponytail: Include directives are not followed.
+    public static List<ConfigBlock> Blocks(string configPath)
+    {
+        var current = new ConfigBlock(-1, [], false);
+        var blocks = new List<ConfigBlock> { current };
         if (!File.Exists(configPath))
-            return result;
+            return blocks;
 
         var dir = Path.GetDirectoryName(Path.GetFullPath(configPath))!;
-        string[] hosts = [];
-        foreach (var raw in File.ReadLines(configPath))
+        var lines = File.ReadAllLines(configPath);
+        for (var i = 0; i < lines.Length; i++)
         {
-            var line = raw.Trim();
+            var line = lines[i].Trim();
             if (line.Length == 0 || line.StartsWith('#'))
                 continue;
             var split = line.IndexOfAny([' ', '\t', '=']);
@@ -47,10 +75,18 @@ public static class SshConfig
             var value = line[(split + 1)..].Trim().TrimStart('=').Trim();
 
             if (keyword.Equals("Host", StringComparison.OrdinalIgnoreCase))
-                hosts = value.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries)
-                    .Where(h => h.IndexOfAny(['*', '?', '!']) < 0).ToArray();
+            {
+                var patterns = value.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+                current = new ConfigBlock(i, patterns.Where(h => h.IndexOfAny(['*', '?', '!']) < 0).ToArray(), patterns.Contains("*"));
+                blocks.Add(current);
+            }
             else if (keyword.Equals("Match", StringComparison.OrdinalIgnoreCase))
-                hosts = [];
+            {
+                current = new ConfigBlock(i, [], value.Equals("all", StringComparison.OrdinalIgnoreCase));
+                blocks.Add(current);
+            }
+            else if (keyword.Equals("IdentitiesOnly", StringComparison.OrdinalIgnoreCase))
+                current.IdentitiesOnly = value.Equals("yes", StringComparison.OrdinalIgnoreCase);
             else if (keyword.Equals("IdentityFile", StringComparison.OrdinalIgnoreCase))
             {
                 var path = value.Trim('"');
@@ -58,14 +94,31 @@ public static class SshConfig
                 if (cut < 0 || !IsSshDir(path[..cut], dir))
                     continue;
                 var name = path[(cut + 1)..];
-                if (name.EndsWith(".pub"))
-                    name = name[..^4];
-                if (!result.TryGetValue(name, out var list))
-                    result[name] = list = [];
-                list.AddRange(hosts.Except(list));
+                current.Identities.Add(new ConfigRef(i, name.EndsWith(".pub") ? name[..^4] : name, lines[i]));
             }
         }
-        return result;
+        return blocks;
+    }
+
+    // Line edits for audit fixes. Each checks that the line still reads as it did when the audit ran,
+    // so a config changed in the meantime is never edited blindly. Line endings are kept.
+    public static void RemoveLine(string configPath, int line, string expected) =>
+        EditLines(configPath, line, expected, segments => segments.RemoveAt(line));
+
+    public static void InsertAfter(string configPath, int line, string expected, string newLine) =>
+        EditLines(configPath, line, expected, segments =>
+        {
+            var cr = segments[line].EndsWith('\r') ? "\r" : "";
+            segments.Insert(line + 1, newLine + cr);
+        });
+
+    static void EditLines(string configPath, int line, string expected, Action<List<string>> edit)
+    {
+        var segments = File.ReadAllText(configPath).Split('\n').ToList();
+        if (line < 0 || line >= segments.Count || segments[line].TrimEnd('\r') != expected)
+            throw new InvalidOperationException("The ssh config changed since the audit ran. Run it again.");
+        edit(segments);
+        WriteAtomic(configPath, string.Join('\n', segments));
     }
 
     public static bool HostExists(string configPath, string alias) =>

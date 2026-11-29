@@ -21,6 +21,7 @@
           </StackPanel>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button Content="Audit" Classes="subtle" Click="OpenAudit"/>
           <Button Content="Groups" Classes="subtle" Click="ManageGroups"/>
           <Button Content="Import" Classes="subtle" Click="Import"/>
           <Button Content="Export" Classes="subtle" Click="Export"/>
