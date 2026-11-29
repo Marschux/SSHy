@@ -123,6 +123,45 @@ public class KeyServiceTests
         finally { Directory.Delete(dir, true); }
     }
 
+    [Fact]
+    public void UpdateConfig_changes_only_exact_identityfile_matches()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var config = Path.Combine(dir, "config");
+            var abs = Path.Combine(dir, "gitlab");
+            string[] before =
+            [
+                "Host a",
+                "  IdentityFile ~/.ssh/gitlab",
+                "  IdentityFile ~/.ssh/gitlab_runner",
+                "  identityfile=\"~/.ssh/gitlab.pub\"",
+                $"  IdentityFile {abs}",
+                "  IdentityFile ~/other/gitlab",
+                "  # IdentityFile ~/.ssh/gitlab",
+                "  HostName gitlab",
+            ];
+            string[] after =
+            [
+                "Host a",
+                "  IdentityFile ~/.ssh/work",
+                "  IdentityFile ~/.ssh/gitlab_runner",
+                "  identityfile=\"~/.ssh/work.pub\"",
+                $"  IdentityFile {Path.Combine(dir, "work")}",
+                "  IdentityFile ~/other/gitlab",
+                "  # IdentityFile ~/.ssh/gitlab",
+                "  HostName gitlab",
+            ];
+            File.WriteAllText(config, string.Join("\r\n", before) + "\r\n");
+
+            Assert.Equal(3, KeyService.UpdateConfig(config, "gitlab", "work"));
+            Assert.Equal(string.Join("\r\n", after) + "\r\n", File.ReadAllText(config));
+            Assert.Equal(0, KeyService.UpdateConfig(config, "missing", "x"));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     [Theory]
     [InlineData("ok_name-1.key", true)]
     [InlineData("../evil", false)]

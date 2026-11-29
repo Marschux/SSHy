@@ -9,6 +9,8 @@ public partial class EditKeyWindow : Window
 {
     readonly SshKey _key;
 
+    public int ConfigUpdates { get; private set; }
+
     public EditKeyWindow() : this(null!, false) { } // designer only
 
     public EditKeyWindow(SshKey key, bool encrypted)
@@ -61,7 +63,7 @@ public partial class EditKeyWindow : Window
                 GroupStore.Default.Set(_key.Name, group);
                 if (name != _key.Name)
                 {
-                    KeyService.Rename(_key, name);
+                    ConfigUpdates = KeyService.Rename(_key, name);
                     GroupStore.Default.Rename(_key.Name, name);
                 }
             });

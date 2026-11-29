@@ -96,8 +96,12 @@ public partial class MainWindow : Window
             return;
 
         var encrypted = await Task.Run(() => KeyService.IsEncrypted(key));
-        if (await new EditKeyWindow(key, encrypted).ShowDialog<bool>(this))
-            Reload();
+        var dialog = new EditKeyWindow(key, encrypted);
+        if (!await dialog.ShowDialog<bool>(this))
+            return;
+        Reload();
+        if (dialog.ConfigUpdates > 0)
+            ShowStatus($"Updated {dialog.ConfigUpdates} IdentityFile entries in {Path.Combine(KeyService.SshDir, "config")}.");
     }
 
     async void DeleteKey(object? sender, RoutedEventArgs e)

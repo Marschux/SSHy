@@ -97,8 +97,8 @@ public static class KeyService
     public static void ChangePassphrase(SshKey key, string oldPassphrase, string newPassphrase) =>
         Keygen("-p", "-P", oldPassphrase, "-N", newPassphrase, "-f", key.PrivatePath);
 
-    // Returns the new public key path.
-    public static string Rename(SshKey key, string newName)
+    // Also updates IdentityFile lines in <dir>/config. Returns how many config lines changed.
+    public static int Rename(SshKey key, string newName)
     {
         if (!IsValidName(newName))
             throw new ArgumentException("Name may only contain letters, digits, dot, underscore and dash.");
@@ -110,7 +110,38 @@ public static class KeyService
         if (key.HasPrivate)
             File.Move(key.PrivatePath, newPrivate);
         File.Move(key.PublicPath, newPrivate + ".pub");
-        return newPrivate + ".pub";
+        return UpdateConfig(Path.Combine(dir, "config"), key.Name, newName);
+    }
+
+    // Rewrites "IdentityFile <ssh dir>/<oldName>[.pub]" to newName, keeping everything else byte for byte.
+    // The config lives in the ssh dir, so "~/.ssh", "%d/.ssh" and the absolute dir all point there.
+    public static int UpdateConfig(string configPath, string oldName, string newName)
+    {
+        if (!File.Exists(configPath))
+            return 0;
+
+        var dir = Path.GetDirectoryName(Path.GetFullPath(configPath))!;
+        string[] sshDirs = ["~/.ssh", @"~\.ssh", "%d/.ssh", @"%d\.ssh", dir, dir.Replace('\\', '/')];
+        var pattern = $@"^(\s*IdentityFile(?:\s*=\s*|\s+)""?)(.+?)([\\/]){Regex.Escape(oldName)}(\.pub)?(""?[ \t]*\r?)$";
+        var changed = 0;
+        var text = File.ReadAllText(configPath);
+        var updated = Regex.Replace(text, pattern, m =>
+        {
+            if (!sshDirs.Contains(m.Groups[2].Value, StringComparer.OrdinalIgnoreCase))
+                return m.Value;
+            changed++;
+            return m.Groups[1].Value + m.Groups[2].Value + m.Groups[3].Value + newName + m.Groups[4].Value + m.Groups[5].Value;
+        }, RegexOptions.Multiline | RegexOptions.IgnoreCase);
+
+        if (changed > 0)
+        {
+            var tmp = configPath + ".sshy-tmp";
+            File.WriteAllText(tmp, updated);
+            if (!OperatingSystem.IsWindows())
+                File.SetUnixFileMode(tmp, File.GetUnixFileMode(configPath));
+            File.Move(tmp, configPath, overwrite: true);
+        }
+        return changed;
     }
 
     public static void Delete(SshKey key)
