@@ -19,7 +19,7 @@ public partial class MainWindow : Window
         Reload();
     }
 
-    static string ConfigPath => Path.Combine(KeyService.SshDir, "config");
+    static string ConfigPath => SshConfig.DefaultPath;
 
     List<SshKey> _keys = [];
 
@@ -153,8 +153,12 @@ public partial class MainWindow : Window
 
     async void NewKey(object? sender, RoutedEventArgs e)
     {
-        if (await new NewKeyWindow().ShowDialog<bool>(this))
-            Reload();
+        var dialog = new NewKeyWindow();
+        if (!await dialog.ShowDialog<bool>(this))
+            return;
+        Reload();
+        if (dialog.AddedHost is { } alias)
+            ShowStatus($"Added host {alias} to {ConfigPath}. Connect with: ssh {alias}");
     }
 
     async void EditKey(object? sender, RoutedEventArgs e)
@@ -169,6 +173,8 @@ public partial class MainWindow : Window
         Reload();
         if (dialog.ConfigUpdates > 0)
             ShowStatus($"Updated {dialog.ConfigUpdates} IdentityFile entries in {ConfigPath}.");
+        if (dialog.AddedHost is { } alias)
+            ShowStatus($"Added host {alias} to {ConfigPath}. Connect with: ssh {alias}");
     }
 
     async void DeleteKey(object? sender, RoutedEventArgs e)

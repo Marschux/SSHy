@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SSHy.HostForm">
+  <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="4">
+    <TextBlock Text="Host alias" Classes="label"/>
+    <TextBlock Grid.Column="1" Text="HostName or IP" Classes="label"/>
+    <TextBox Grid.Row="1" x:Name="AliasBox" PlaceholderText="testbench_5"/>
+    <TextBox Grid.Row="1" Grid.Column="1" x:Name="HostNameBox" PlaceholderText="192.168.2.60"/>
+    <TextBlock Grid.Row="2" Text="User" Classes="label" Margin="0,6,0,0"/>
+    <TextBlock Grid.Row="2" Grid.Column="1" Text="Port (optional)" Classes="label" Margin="0,6,0,0"/>
+    <TextBox Grid.Row="3" x:Name="UserBox" PlaceholderText="root"/>
+    <TextBox Grid.Row="3" Grid.Column="1" x:Name="PortBox" PlaceholderText="22"/>
+  </Grid>
+</UserControl>

@@ -39,6 +39,65 @@ public class SshConfigTests
     }
 
     [Fact]
+    public void AddHost_appends_block_keeping_line_endings()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var config = Path.Combine(dir, "config");
+            File.WriteAllText(config, "Host a\r\n  HostName 1.2.3.4\r\n");
+
+            SshConfig.AddHost(config, new HostEntry("tb5", "192.168.2.60", "agent", 2222), "id_tb5");
+
+            Assert.Equal(
+                "Host a\r\n  HostName 1.2.3.4\r\n\r\n" +
+                "Host tb5\r\n  HostName 192.168.2.60\r\n  User agent\r\n  Port 2222\r\n" +
+                "  IdentityFile ~/.ssh/id_tb5\r\n  IdentitiesOnly yes\r\n",
+                File.ReadAllText(config));
+            Assert.Equal(["tb5"], SshConfig.HostsByKey(config)["id_tb5"]);
+            Assert.False(File.Exists(config + ".sshy-tmp"));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void AddHost_creates_missing_config_and_skips_empty_fields()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var config = Path.Combine(dir, "config");
+            SshConfig.AddHost(config, new HostEntry("box", "", "", null), "k");
+            Assert.Contains("Host box", File.ReadAllText(config));
+            Assert.DoesNotContain("HostName", File.ReadAllText(config));
+            Assert.Equal(["box"], SshConfig.HostsByKey(config)["k"]);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Theory]
+    [InlineData("", "h", "u", null, "Enter a host alias.")]
+    [InlineData("a", "h\n  ProxyCommand evil", "u", null, "HostName must not contain spaces, quotes or #.")]
+    [InlineData("a b", "h", "u", null, "Alias must not contain spaces, quotes or #.")]
+    [InlineData("a", "h", "u#x", null, "User must not contain spaces, quotes or #.")]
+    [InlineData("a*", "h", "u", null, "Alias must not contain *, ? or !.")]
+    [InlineData("a", "h", "u", 70000, "Port must be between 1 and 65535.")]
+    [InlineData("Existing", "h", "u", null, "Host \"Existing\" already exists in the ssh config.")]
+    public void Validate_rejects_bad_input(string alias, string hostName, string user, int? port, string expected)
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var config = Path.Combine(dir, "config");
+            File.WriteAllText(config, "Host other existing\n");
+            Assert.Equal(expected, SshConfig.Validate(new HostEntry(alias, hostName, user, port), config));
+            Assert.Throws<ArgumentException>(() => SshConfig.AddHost(config, new HostEntry(alias, hostName, user, port), "k"));
+            Assert.Equal("Host other existing\n", File.ReadAllText(config));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
     public async Task Test_reports_failure_for_unreachable_host()
     {
         var dir = Directory.CreateTempSubdirectory().FullName;

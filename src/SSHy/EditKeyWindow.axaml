@@ -56,6 +56,10 @@
       </StackPanel>
     </StackPanel>
 
+    <Expander x:Name="HostExpander" Header="Add host to ssh config" HorizontalAlignment="Stretch">
+      <local:HostForm x:Name="Host"/>
+    </Expander>
+
     <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}" IsVisible="False"/>
 
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">

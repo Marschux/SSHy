@@ -11,6 +11,7 @@ public partial class EditKeyWindow : Window
     readonly SshKey _key;
 
     public int ConfigUpdates { get; private set; }
+    public string? AddedHost { get; private set; }
 
     public EditKeyWindow() : this(null!, false) { } // designer only
 
@@ -32,6 +33,7 @@ public partial class EditKeyWindow : Window
         NoGroupsHint.IsVisible = options.Count == 1;
         CurrentPassPanel.IsVisible = encrypted;
         ChangePassPanel.IsVisible = key.HasPrivate;
+        HostExpander.IsVisible = key.HasPrivate;
     }
 
     void ChangePassToggled(object? sender, RoutedEventArgs e) =>
@@ -55,6 +57,12 @@ public partial class EditKeyWindow : Window
             ShowError("New passphrases do not match.");
             return;
         }
+        var host = Host.Read(SshConfig.DefaultPath, out var hostError);
+        if (hostError is not null)
+        {
+            ShowError(hostError);
+            return;
+        }
 
         IsEnabled = false;
         try
@@ -72,7 +80,10 @@ public partial class EditKeyWindow : Window
                     ConfigUpdates = KeyService.Rename(_key, name);
                     GroupStore.Default.Rename(_key.Name, name);
                 }
+                if (host is not null)
+                    SshConfig.AddHost(SshConfig.DefaultPath, host, name);
             });
+            AddedHost = host?.Alias;
             Close(true);
         }
         catch (Exception ex)

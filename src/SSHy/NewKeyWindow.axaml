@@ -49,6 +49,10 @@
                  Text="Without a passphrase, anyone who gets this file can use the key."/>
     </StackPanel>
 
+    <Expander Header="Add to ssh config (optional)" HorizontalAlignment="Stretch">
+      <local:HostForm x:Name="Host"/>
+    </Expander>
+
     <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}" IsVisible="False"/>
 
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">

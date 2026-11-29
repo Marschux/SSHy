@@ -145,13 +145,7 @@ public static class KeyService
         }, RegexOptions.Multiline | RegexOptions.IgnoreCase);
 
         if (changed > 0)
-        {
-            var tmp = configPath + ".sshy-tmp";
-            File.WriteAllText(tmp, updated);
-            if (!OperatingSystem.IsWindows())
-                File.SetUnixFileMode(tmp, File.GetUnixFileMode(configPath));
-            File.Move(tmp, configPath, overwrite: true);
-        }
+            SshConfig.WriteAtomic(configPath, updated);
         return changed;
     }
 

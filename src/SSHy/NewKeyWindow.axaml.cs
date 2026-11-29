@@ -22,6 +22,8 @@ public partial class NewKeyWindow : Window
 
     void Cancel(object? sender, RoutedEventArgs e) => Close(false);
 
+    public string? AddedHost { get; private set; }
+
     async void Create(object? sender, RoutedEventArgs e)
     {
         var name = NameBox.Text?.Trim() ?? "";
@@ -35,6 +37,14 @@ public partial class NewKeyWindow : Window
         var type = TypeBox.SelectedIndex == 1 ? "rsa" : "ed25519";
         var comment = CommentBox.Text ?? "";
         var group = (GroupBox.SelectedItem as GroupOption)?.Name ?? "";
+        // Checked before the key exists, so a bad host entry never leaves a half-done result.
+        var host = Host.Read(SshConfig.DefaultPath, out var hostError);
+        if (hostError is not null)
+        {
+            ShowError(hostError);
+            return;
+        }
+
         IsEnabled = false;
         try
         {
@@ -42,7 +52,10 @@ public partial class NewKeyWindow : Window
             {
                 KeyService.Create(KeyService.SshDir, name, type, comment, pass);
                 GroupStore.Default.Set(name, group);
+                if (host is not null)
+                    SshConfig.AddHost(SshConfig.DefaultPath, host, name);
             });
+            AddedHost = host?.Alias;
             Close(true);
         }
         catch (Exception ex)
