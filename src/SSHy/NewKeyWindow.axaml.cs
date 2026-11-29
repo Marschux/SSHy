@@ -11,7 +11,10 @@ public partial class NewKeyWindow : Window
     {
         InitializeComponent();
         CommentBox.Text = $"{Environment.UserName}@{Environment.MachineName}";
-        GroupBox.ItemsSource = GroupStore.Default.AllGroups();
+        var options = GroupOption.List(GroupStore.Default);
+        GroupBox.ItemsSource = options;
+        GroupBox.SelectedIndex = 0;
+        NoGroupsHint.IsVisible = options.Count == 1;
     }
 
     void PassChanged(object? sender, TextChangedEventArgs e) =>
@@ -31,7 +34,7 @@ public partial class NewKeyWindow : Window
 
         var type = TypeBox.SelectedIndex == 1 ? "rsa" : "ed25519";
         var comment = CommentBox.Text ?? "";
-        var group = GroupBox.Text ?? "";
+        var group = (GroupBox.SelectedItem as GroupOption)?.Name ?? "";
         IsEnabled = false;
         try
         {

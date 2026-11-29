@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Text.Json;
 
 namespace SSHy;
 
@@ -28,9 +27,10 @@ public static class KeyArchive
         }
 
         var exported = keys.Select(k => k.Name).ToHashSet();
-        var subset = groups.Where(g => exported.Contains(g.Key)).ToDictionary();
+        var subset = new GroupData { Keys = groups.Keys.Where(k => exported.Contains(k.Key)).ToDictionary() };
+        subset.Groups = groups.Groups.Where(g => subset.Keys.ContainsValue(g.Name)).ToList();
         using (var writer = new StreamWriter(zip.CreateEntry(GroupsEntry).Open()))
-            writer.Write(JsonSerializer.Serialize(subset, GroupJson.Default.DictionaryStringString));
+            writer.Write(GroupStore.Serialize(subset));
         return keys.Count;
     }
 
@@ -41,14 +41,14 @@ public static class KeyArchive
         Directory.CreateDirectory(dir);
         var imported = new List<string>();
         var skipped = new List<string>();
-        Dictionary<string, string> groups = [];
+        var groups = new GroupData();
 
         foreach (var entry in zip.Entries)
         {
             if (entry.FullName == GroupsEntry)
             {
                 using var reader = new StreamReader(entry.Open());
-                groups = JsonSerializer.Deserialize(reader.ReadToEnd(), GroupJson.Default.DictionaryStringString) ?? [];
+                groups = GroupStore.Parse(reader.ReadToEnd());
                 continue;
             }
             // Flat, plain file names only: blocks "../x", "sub/x" and absolute paths.
@@ -73,9 +73,14 @@ public static class KeyArchive
         }
 
         var importedKeys = imported.Select(f => f.EndsWith(".pub") ? f[..^4] : f).ToHashSet();
-        foreach (var (key, group) in groups)
-            if (importedKeys.Contains(key) && store.Get(key).Length == 0)
-                store.Set(key, group);
+        foreach (var (key, group) in groups.Keys)
+        {
+            if (!importedKeys.Contains(key) || store.Get(key).Length > 0)
+                continue;
+            if (groups.Groups.FirstOrDefault(g => g.Name == group) is { } withColor)
+                store.EnsureGroup(withColor);
+            store.Set(key, group);
+        }
 
         return new ImportResult(imported, skipped);
     }

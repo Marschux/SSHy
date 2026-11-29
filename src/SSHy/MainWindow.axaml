@@ -21,6 +21,7 @@
           </StackPanel>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button Content="Groups" Classes="subtle" Click="ManageGroups"/>
           <Button Content="Import" Classes="subtle" Click="Import"/>
           <Button Content="Export" Classes="subtle" Click="Export"/>
           <Button Content="New key" Classes="accent" Margin="6,0,0,0" Click="NewKey"/>
@@ -59,12 +60,14 @@
         <ItemsControl.DataTemplates>
           <DataTemplate x:DataType="local:GroupHeader">
             <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,22,0,8">
+              <Ellipse Width="10" Height="10" Fill="{Binding Brush}" VerticalAlignment="Center"/>
               <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"/>
               <TextBlock Text="{Binding Count}" Classes="secondary" FontSize="14"/>
             </StackPanel>
           </DataTemplate>
           <DataTemplate x:DataType="local:SshKey">
-            <Border Classes="row" Padding="14,12" Margin="0,0,0,4" CornerRadius="8">
+            <Border Classes="row" Padding="14,12" Margin="0,0,0,4" CornerRadius="8"
+                    BorderThickness="3,0,0,0" BorderBrush="{Binding GroupBrush}">
               <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                 <local:KeyGlyph Fingerprint="{Binding Fingerprint}" Width="40" Height="40"
                                 VerticalAlignment="Center" ToolTip.Tip="{Binding Fingerprint}"/>

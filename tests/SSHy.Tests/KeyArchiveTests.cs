@@ -18,6 +18,7 @@ public class KeyArchiveTests
             File.WriteAllText(Path.Combine(src, "a.pub"), Pub);
             File.WriteAllText(Path.Combine(src, "b.pub"), Pub);
             var srcStore = new GroupStore(Path.Combine(src, "g", "groups.json"));
+            srcStore.AddGroup("Work", "#EC4899");
             srcStore.Set("a", "Work");
             srcStore.Set("gone", "Old"); // not exported: key does not exist
 
@@ -32,6 +33,7 @@ public class KeyArchiveTests
             Assert.Empty(result.Skipped);
             Assert.Equal("private-a", File.ReadAllText(Path.Combine(dst, "a")));
             Assert.Equal("Work", dstStore.Get("a"));
+            Assert.Equal(srcStore.Groups().Single(g => g.Name == "Work"), Assert.Single(dstStore.Groups()));
             Assert.Equal("", dstStore.Get("gone"));
 
             File.WriteAllText(Path.Combine(dst, "a"), "changed");

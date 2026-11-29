@@ -48,8 +48,12 @@ public partial class MainWindow : Window
     void Render()
     {
         var query = SearchBox.Text?.Trim() ?? "";
-        var groups = GroupStore.Default.Load();
-        var shown = _keys.Where(k => k.Matches(query, groups.GetValueOrDefault(k.Name, ""))).ToList();
+        var data = GroupStore.Default.Load();
+        var brushes = data.Groups.ToDictionary(g => g.Name, g => g.Brush);
+        var shown = _keys
+            .Select(k => k with { GroupBrush = brushes.GetValueOrDefault(data.Keys.GetValueOrDefault(k.Name, "")) })
+            .Where(k => k.Matches(query, data.Keys.GetValueOrDefault(k.Name, "")))
+            .ToList();
         KeyList.ItemsSource = GroupStore.Default.Arrange(shown);
 
         SubTitle.Text = $"{KeyService.SshDir}  ·  {_keys.Count} {(_keys.Count == 1 ? "key" : "keys")}";
@@ -57,6 +61,12 @@ public partial class MainWindow : Window
         SearchBox.IsVisible = _keys.Count > 0;
         NoMatch.IsVisible = _keys.Count > 0 && shown.Count == 0;
         KeyScroll.IsVisible = shown.Count > 0;
+    }
+
+    async void ManageGroups(object? sender, RoutedEventArgs e)
+    {
+        await new GroupsWindow().ShowDialog<bool>(this);
+        Render();
     }
 
     void SearchChanged(object? sender, TextChangedEventArgs e) => Render();

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -24,8 +25,11 @@ public partial class EditKeyWindow : Window
         FingerprintText.Text = key.Fingerprint;
         NameBox.Text = key.Name;
         CommentBox.Text = key.Comment;
-        GroupBox.ItemsSource = GroupStore.Default.AllGroups();
-        GroupBox.Text = GroupStore.Default.Get(key.Name);
+        var options = GroupOption.List(GroupStore.Default);
+        var current = GroupStore.Default.Get(key.Name);
+        GroupBox.ItemsSource = options;
+        GroupBox.SelectedItem = options.FirstOrDefault(o => o.Name == current) ?? options[0];
+        NoGroupsHint.IsVisible = options.Count == 1;
         CurrentPassPanel.IsVisible = encrypted;
         ChangePassPanel.IsVisible = key.HasPrivate;
     }
@@ -41,7 +45,7 @@ public partial class EditKeyWindow : Window
     async void Save(object? sender, RoutedEventArgs e)
     {
         var name = NameBox.Text?.Trim() ?? "";
-        var group = GroupBox.Text ?? "";
+        var group = (GroupBox.SelectedItem as GroupOption)?.Name ?? "";
         var comment = CommentBox.Text ?? "";
         var current = CurrentPassBox.Text ?? "";
         var changePass = ChangePassCheck.IsChecked == true;
