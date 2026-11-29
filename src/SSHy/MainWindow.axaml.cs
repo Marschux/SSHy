@@ -31,10 +31,16 @@ public partial class MainWindow : Window
     readonly Stack<Page> _pages = new();
 
     // Shows a page over the list, only the top one is in the tree, so Escape/Enter reach only it.
+    // A confirm dialog is an overlay: the page below stays visible but disabled.
     public async Task<bool> Open(Page page)
     {
         if (_pages.TryPeek(out var below))
-            PageHost.Children.Remove(below);
+        {
+            if (page is ConfirmPage)
+                below.IsEnabled = false;
+            else
+                PageHost.Children.Remove(below);
+        }
         _pages.Push(page);
         PageHost.Children.Add(page);
         ShowPages(true);
@@ -47,7 +53,11 @@ public partial class MainWindow : Window
             _pages.Pop();
             PageHost.Children.Remove(page);
             if (_pages.TryPeek(out var top))
-                PageHost.Children.Add(top);
+            {
+                top.IsEnabled = true;
+                if (!PageHost.Children.Contains(top))
+                    PageHost.Children.Add(top);
+            }
             else
                 ShowPages(false);
         }

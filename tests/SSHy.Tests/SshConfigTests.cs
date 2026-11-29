@@ -25,6 +25,26 @@ public class SshConfigTests
     }
 
     [Fact]
+    public void UpdateBlock_sets_adds_and_removes_values_in_place()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var config = Path.Combine(dir, "config");
+            File.WriteAllText(config, "Host a\r\n  HostName 1.2.3.4\r\n  Port 2222\r\n  IdentityFile ~/.ssh/k\r\n  ProxyJump j\r\n\r\nHost b\r\n  IdentityFile ~/.ssh/k\r\n");
+
+            var a = SshConfig.HostBlocks(config, "k").Single(x => x.Hosts[0] == "a");
+            SshConfig.UpdateBlock(config, a, new HostEntry("a2", "5.6.7.8", "agent", null));
+            Assert.Equal("Host a2\r\n  User agent\r\n  HostName 5.6.7.8\r\n  IdentityFile ~/.ssh/k\r\n  ProxyJump j\r\n\r\nHost b\r\n  IdentityFile ~/.ssh/k\r\n", File.ReadAllText(config));
+            Assert.Throws<InvalidOperationException>(() => SshConfig.UpdateBlock(config, a, new HostEntry("a", "", "", null))); // stale
+
+            var b = SshConfig.HostBlocks(config, "k").Single(x => x.Hosts[0] == "b");
+            Assert.Throws<ArgumentException>(() => SshConfig.UpdateBlock(config, b, new HostEntry("a2", "", "", null))); // alias taken
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
     public void HostsByKey_maps_aliases_to_keys()
     {
         var dir = Directory.CreateTempSubdirectory().FullName;

@@ -75,15 +75,73 @@ public static class SshConfig
     // starts at the same line with the same content.
     public static void RemoveBlock(string configPath, ConfigBlock block)
     {
-        var current = Blocks(configPath).FirstOrDefault(b => b.StartLine == block.StartLine);
-        if (current is null || current.EndLine != block.EndLine || current.Summary != block.Summary)
-            throw new InvalidOperationException("The ssh config changed in the meantime. Open the key again.");
+        EnsureUnchanged(configPath, block);
         var segments = File.ReadAllText(configPath).Split('\n').ToList();
         var start = block.StartLine;
         segments.RemoveRange(start, block.EndLine - start + 1);
         // Drop the blank line that separated the block, so no double gap is left.
         if (start > 0 && IsBlank(segments[start - 1]) && (start == segments.Count || IsBlank(segments[start])))
             segments.RemoveAt(start - 1);
+        WriteAtomic(configPath, string.Join('\n', segments));
+    }
+
+    static void EnsureUnchanged(string configPath, ConfigBlock block)
+    {
+        var current = Blocks(configPath).FirstOrDefault(b => b.StartLine == block.StartLine);
+        if (current is null || current.EndLine != block.EndLine || current.Summary != block.Summary)
+            throw new InvalidOperationException("The ssh config changed in the meantime. Open the key again.");
+    }
+
+    // Edits a Host block in place: alias, HostName, User and Port are set, added or removed (when empty).
+    // Every other line of the block (IdentityFile, ProxyJump, comments ...) is kept as it is.
+    public static void UpdateBlock(string configPath, ConfigBlock block, HostEntry host)
+    {
+        if (Validate(host, configPath, block.Hosts) is { } error)
+            throw new ArgumentException(error);
+        EnsureUnchanged(configPath, block);
+        var renamed = !block.Hosts.Contains(host.Alias, StringComparer.OrdinalIgnoreCase);
+        if (renamed && block.Hosts.Length > 1)
+            throw new ArgumentException($"The block has several aliases ({string.Join(", ", block.Hosts)}); edit it in the config file.");
+
+        var segments = File.ReadAllText(configPath).Split('\n').ToList();
+        string Cr(int i) => segments[i].EndsWith('\r') ? "\r" : "";
+        if (renamed)
+            segments[block.StartLine] = $"Host {host.Alias}" + Cr(block.StartLine);
+
+        var values = new (string Keyword, string Value)[]
+        {
+            ("HostName", host.HostName), ("User", host.User), ("Port", host.Port?.ToString() ?? ""),
+        };
+        var missing = new List<string>();
+        var end = block.EndLine;
+        foreach (var (keyword, value) in values)
+        {
+            var line = -1;
+            for (var i = block.StartLine + 1; i <= end && line < 0; i++)
+            {
+                var t = segments[i].Trim();
+                var split = t.IndexOfAny([' ', '\t', '=']);
+                if (split > 0 && t[..split].Equals(keyword, StringComparison.OrdinalIgnoreCase))
+                    line = i;
+            }
+            if (line < 0)
+            {
+                if (value.Length > 0)
+                    missing.Add($"  {keyword} {value}");
+            }
+            else if (value.Length > 0)
+            {
+                var indent = segments[line][..(segments[line].Length - segments[line].TrimStart().Length)];
+                segments[line] = $"{indent}{keyword} {value}" + Cr(line);
+            }
+            else
+            {
+                segments.RemoveAt(line);
+                end--;
+            }
+        }
+        var cr = Cr(block.StartLine);
+        segments.InsertRange(block.StartLine + 1, missing.Select(l => l + cr));
         WriteAtomic(configPath, string.Join('\n', segments));
     }
 
@@ -176,7 +234,8 @@ public static class SshConfig
                 .Contains(alias, StringComparer.OrdinalIgnoreCase));
 
     // Each value lands on its own config line, so whitespace or line breaks would inject directives.
-    public static string? Validate(HostEntry host, string configPath)
+    // ownAliases: the aliases of the block being edited, which may be kept.
+    public static string? Validate(HostEntry host, string configPath, string[]? ownAliases = null)
     {
         if (host.Alias.Length == 0)
             return "Enter a host alias.";
@@ -187,7 +246,7 @@ public static class SshConfig
             return "Alias must not contain *, ? or !.";
         if (host.Port is < 1 or > 65535)
             return "Port must be between 1 and 65535.";
-        if (HostExists(configPath, host.Alias))
+        if (ownAliases?.Contains(host.Alias, StringComparer.OrdinalIgnoreCase) != true && HostExists(configPath, host.Alias))
             return $"Host \"{host.Alias}\" already exists in the ssh config.";
         return null;
     }

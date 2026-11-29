@@ -45,6 +45,12 @@ public partial class EditKeyPage : Page
         NoHosts.IsVisible = hosts.Count == 0;
     }
 
+    void EditHost(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: ConfigBlock block })
+            Host.Edit(block);
+    }
+
     async void RemoveHost(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: ConfigBlock block })
@@ -52,7 +58,7 @@ public partial class EditKeyPage : Page
         var message = $"The Host block {string.Join(", ", block.Hosts)} will be removed from {SshConfig.DefaultPath}.";
         if (block.Identities.Select(id => id.KeyName).Distinct().Count() > 1)
             message += "\n\nThe block also uses other keys; they lose this host as well.";
-        if (!await Open(new ConfirmPage(message)))
+        if (!await Open(new ConfirmPage(message, "Remove host?", "Remove")))
             return;
         try
         {
@@ -61,6 +67,7 @@ public partial class EditKeyPage : Page
             var hosts = SshConfig.HostsByKey(SshConfig.DefaultPath);
             _key = _key with { Hosts = hosts.GetValueOrDefault(_key.Name) ?? [] };
             TestButton.IsVisible = _key.CanTest;
+            Host.Clear(); // an edit in progress points at lines that just moved
             ShowHosts();
             ErrorText.IsVisible = false;
             InfoText.Text = $"Removed host {string.Join(", ", block.Hosts)}.";
@@ -139,6 +146,7 @@ public partial class EditKeyPage : Page
             return;
         }
         var host = Host.Read(SshConfig.DefaultPath, out var hostError);
+        var editing = Host.Editing;
         if (hostError is not null)
         {
             ShowError(hostError);
@@ -174,7 +182,12 @@ public partial class EditKeyPage : Page
                     GroupStore.Default.Rename(_key.Name, name);
                     History.Default.Add($"Renamed {_key.Name} to {name}" + (configUpdates > 0 ? $", updated {configUpdates} config entries" : ""));
                 }
-                if (host is not null)
+                if (host is not null && editing is not null)
+                {
+                    SshConfig.UpdateBlock(SshConfig.DefaultPath, editing, host);
+                    History.Default.Add($"Edited host {host.Alias} in ssh config");
+                }
+                else if (host is not null)
                 {
                     SshConfig.AddHost(SshConfig.DefaultPath, host, name);
                     History.Default.Add($"Added host {host.Alias} for {name} to ssh config");
@@ -197,7 +210,7 @@ public partial class EditKeyPage : Page
             if (configUpdates > 0)
                 info += $" Updated {configUpdates} IdentityFile entries in {SshConfig.DefaultPath}.";
             if (host is not null)
-                info += $" Added host {host.Alias}. Connect with: ssh {host.Alias}";
+                info += $" {(editing is null ? "Added" : "Updated")} host {host.Alias}. Connect with: ssh {host.Alias}";
             InfoText.Text = info;
             InfoText.IsVisible = true;
         }

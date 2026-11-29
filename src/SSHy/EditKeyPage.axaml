@@ -51,8 +51,12 @@
                 <Grid ColumnDefinitions="*,Auto">
                   <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                              FontFamily="Cascadia Mono,Consolas,DejaVu Sans Mono,monospace" FontSize="13"/>
-                  <Button Grid.Column="1" Content="Remove" Classes="subtle danger" Click="RemoveHost"
-                          ToolTip.Tip="Remove this Host block from your ssh config"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="Edit" Classes="subtle" Click="EditHost"
+                            ToolTip.Tip="Change alias, HostName, User or Port; Save writes it"/>
+                    <Button Content="Remove" Classes="subtle danger" Click="RemoveHost"
+                            ToolTip.Tip="Remove this Host block from your ssh config"/>
+                  </StackPanel>
                 </Grid>
               </Border>
             </DataTemplate>
