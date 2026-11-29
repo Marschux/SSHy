@@ -23,6 +23,7 @@ public partial class MemoryPage : Page
     {
         _game = new MemoryGame(Random.Shared);
         _clock.Reset();
+        _missed = null;
         Score.Text = "Find the matching key glyphs.";
         Board.Children.Clear();
         _cards = new Button[_game.Cards.Length];
@@ -39,24 +40,37 @@ public partial class MemoryPage : Page
     void Show(int i, bool faceUp) =>
         _cards[i].Content = faceUp ? new KeyGlyph { Fingerprint = _game.Cards[i], Width = 60, Height = 60 } : null;
 
+    // A missed pair stays open for a while, or until the next click.
+    (int A, int B)? _missed;
+
+    void HideMissed()
+    {
+        if (_missed is not { } m)
+            return;
+        Show(m.A, false);
+        Show(m.B, false);
+        _missed = null;
+    }
+
     async void Flip(int i)
     {
+        HideMissed();
         var first = _game.Open;
         var result = _game.Flip(i);
         if (result == FlipResult.Ignored)
             return;
         _clock.Start();
         Show(i, true);
-        if (result == FlipResult.Miss)
-        {
-            Board.IsHitTestVisible = false;
-            await Task.Delay(800);
-            Show(i, false);
-            Show(first!.Value, false);
-            Board.IsHitTestVisible = true;
-        }
         if (result != FlipResult.First)
             Score.Text = $"{_game.Moves} moves";
+        if (result == FlipResult.Miss)
+        {
+            var missed = (first!.Value, i);
+            _missed = missed;
+            await Task.Delay(2400);
+            if (_missed == missed)
+                HideMissed();
+        }
         if (_game.Done)
         {
             _clock.Stop();
