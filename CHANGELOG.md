@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-30 00:16
+- Release v1.1.0
+
+
 ## 2026-11-30 00:14
 - Define classic Fluent resources the colour picker needs under Fluent2
 - Pick custom group colours from a colour field
