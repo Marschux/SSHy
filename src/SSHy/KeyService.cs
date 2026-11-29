@@ -12,8 +12,18 @@ public record SshKey(string Name, string PublicPath, bool HasPrivate, string Typ
 {
     public string PrivatePath => PublicPath[..^4];
     public string Summary => Comment.Length > 0 ? $"{Type}  ·  {Comment}" : Type;
-    public string ShortFingerprint => Fingerprint.Length > 24 ? $"{Fingerprint[7..15]}…{Fingerprint[^5..]}" : Fingerprint;
     public bool MissingPrivate => !HasPrivate;
+
+    // Filled after Scan: host aliases from ~/.ssh/config, and whether the private key has no passphrase.
+    public IReadOnlyList<string> Hosts { get; init; } = [];
+    public bool Unprotected { get; init; }
+    public bool HasHosts => Hosts.Count > 0;
+    public bool CanTest => HasHosts && HasPrivate;
+    public string UsedBy => "Used by " + string.Join(", ", Hosts);
+
+    public bool Matches(string query, string group) =>
+        query.Length == 0
+        || new[] { Name, Comment, group }.Concat(Hosts).Any(s => s.Contains(query, StringComparison.OrdinalIgnoreCase));
 }
 
 public static class KeyService
@@ -122,13 +132,12 @@ public static class KeyService
             return 0;
 
         var dir = Path.GetDirectoryName(Path.GetFullPath(configPath))!;
-        string[] sshDirs = ["~/.ssh", @"~\.ssh", "%d/.ssh", @"%d\.ssh", dir, dir.Replace('\\', '/')];
         var pattern = $@"^(\s*IdentityFile(?:\s*=\s*|\s+)""?)(.+?)([\\/]){Regex.Escape(oldName)}(\.pub)?(""?[ \t]*\r?)$";
         var changed = 0;
         var text = File.ReadAllText(configPath);
         var updated = Regex.Replace(text, pattern, m =>
         {
-            if (!sshDirs.Contains(m.Groups[2].Value, StringComparer.OrdinalIgnoreCase))
+            if (!SshConfig.IsSshDir(m.Groups[2].Value, dir))
                 return m.Value;
             changed++;
             return m.Groups[1].Value + m.Groups[2].Value + m.Groups[3].Value + newName + m.Groups[4].Value + m.Groups[5].Value;

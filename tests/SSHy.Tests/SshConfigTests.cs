@@ -1,0 +1,66 @@
+using SSHy;
+
+namespace SSHy.Tests;
+
+public class SshConfigTests
+{
+    [Fact]
+    public void HostsByKey_maps_aliases_to_keys()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            File.WriteAllLines(Path.Combine(dir, "config"),
+            [
+                "# comment",
+                "Host gitlab.com",
+                "  HostName gitlab.com",
+                "  IdentityFile ~/.ssh/id_gitlab",
+                "Host tb1 tb1-alt",
+                "  IdentityFile=\"~/.ssh/id_tb.pub\"",
+                "Host tb2",
+                $"  IdentityFile {Path.Combine(dir, "id_tb")}",
+                "Host *",
+                "  IdentityFile ~/.ssh/id_default",
+                "Match host x",
+                "  IdentityFile ~/.ssh/id_gitlab",
+                "Host other",
+                "  IdentityFile ~/elsewhere/id_gitlab",
+            ]);
+
+            var map = SshConfig.HostsByKey(Path.Combine(dir, "config"));
+
+            Assert.Equal(["gitlab.com"], map["id_gitlab"]);
+            Assert.Equal(["tb1", "tb1-alt", "tb2"], map["id_tb"]);
+            Assert.Empty(map["id_default"]);
+            Assert.Empty(SshConfig.HostsByKey(Path.Combine(dir, "missing")));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public async Task Test_reports_failure_for_unreachable_host()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var key = KeyService.Create(dir, "k", "ed25519", "", "");
+            var result = await SshConfig.Test("sshy-test.invalid", key);
+            Assert.False(result.Ok);
+            Assert.NotEmpty(result.Message);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void Matches_searches_name_comment_group_and_hosts()
+    {
+        var key = new SshKey("id_work", "id_work.pub", true, "ED25519", "SHA256:x", "me@laptop") { Hosts = ["lxc-web"] };
+        Assert.True(key.Matches("", ""));
+        Assert.True(key.Matches("WORK", ""));
+        Assert.True(key.Matches("laptop", ""));
+        Assert.True(key.Matches("prod", "Production"));
+        Assert.True(key.Matches("lxc", ""));
+        Assert.False(key.Matches("gitlab", "Home"));
+    }
+}

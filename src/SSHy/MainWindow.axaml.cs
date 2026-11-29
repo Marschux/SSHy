@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
@@ -17,13 +19,64 @@ public partial class MainWindow : Window
         Reload();
     }
 
+    static string ConfigPath => Path.Combine(KeyService.SshDir, "config");
+
+    List<SshKey> _keys = [];
+
     void Reload()
     {
-        var keys = KeyService.Scan(KeyService.SshDir);
-        KeyList.ItemsSource = GroupStore.Default.Arrange(keys);
-        SubTitle.Text = $"{KeyService.SshDir}  ·  {keys.Count} {(keys.Count == 1 ? "key" : "keys")}";
-        EmptyHint.IsVisible = keys.Count == 0;
-        KeyScroll.IsVisible = keys.Count > 0;
+        var hosts = SshConfig.HostsByKey(ConfigPath);
+        _keys = KeyService.Scan(KeyService.SshDir)
+            .Select(k => k with { Hosts = hosts.GetValueOrDefault(k.Name) ?? [] })
+            .ToList();
+        Render();
+        CheckPassphrases(_keys);
+    }
+
+    // One ssh-keygen call per key, so this runs after the list is already on screen.
+    async void CheckPassphrases(List<SshKey> keys)
+    {
+        var checkedKeys = await Task.Run(() => keys.AsParallel().AsOrdered()
+            .Select(k => k with { Unprotected = k.HasPrivate && !KeyService.IsEncrypted(k) })
+            .ToList());
+        if (keys != _keys)
+            return; // reloaded in the meantime
+        _keys = checkedKeys;
+        Render();
+    }
+
+    void Render()
+    {
+        var query = SearchBox.Text?.Trim() ?? "";
+        var groups = GroupStore.Default.Load();
+        var shown = _keys.Where(k => k.Matches(query, groups.GetValueOrDefault(k.Name, ""))).ToList();
+        KeyList.ItemsSource = GroupStore.Default.Arrange(shown);
+
+        SubTitle.Text = $"{KeyService.SshDir}  ·  {_keys.Count} {(_keys.Count == 1 ? "key" : "keys")}";
+        EmptyHint.IsVisible = _keys.Count == 0;
+        SearchBox.IsVisible = _keys.Count > 0;
+        NoMatch.IsVisible = _keys.Count > 0 && shown.Count == 0;
+        KeyScroll.IsVisible = shown.Count > 0;
+    }
+
+    void SearchChanged(object? sender, TextChangedEventArgs e) => Render();
+
+    async void TestKey(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: SshKey key } button)
+            return;
+
+        button.IsEnabled = false;
+        button.Content = "Testing…";
+        var results = await Task.WhenAll(key.Hosts.Select(h => SshConfig.Test(h, key.PrivatePath)));
+        button.Content = "Test";
+        button.IsEnabled = true;
+
+        var failed = results.Any(r => !r.Ok);
+        var text = $"{key.Name}: " + string.Join("  ·  ", results.Select(r => r.Ok ? $"{r.Host} ok" : $"{r.Host} failed ({r.Message})"));
+        if (failed && !key.Unprotected)
+            text += "  The key has a passphrase: load it into ssh-agent (ssh-add) so the test can use it.";
+        ShowStatus(text, error: failed);
     }
 
     static readonly FilePickerFileType[] ZipType = [new("ZIP archive") { Patterns = ["*.zip"] }];
@@ -105,7 +158,7 @@ public partial class MainWindow : Window
             return;
         Reload();
         if (dialog.ConfigUpdates > 0)
-            ShowStatus($"Updated {dialog.ConfigUpdates} IdentityFile entries in {Path.Combine(KeyService.SshDir, "config")}.");
+            ShowStatus($"Updated {dialog.ConfigUpdates} IdentityFile entries in {ConfigPath}.");
     }
 
     async void DeleteKey(object? sender, RoutedEventArgs e)
@@ -116,6 +169,8 @@ public partial class MainWindow : Window
         var message = key.HasPrivate
             ? $"{key.Name} and {key.Name}.pub will be removed from your .ssh folder. This cannot be undone."
             : $"{key.Name}.pub will be removed from your .ssh folder. This cannot be undone.";
+        if (key.HasHosts)
+            message += $"\n\nStill used by {string.Join(", ", key.Hosts)} in your ssh config. Those logins will stop working.";
         if (!await new ConfirmWindow(message).ShowDialog<bool>(this))
             return;
 
