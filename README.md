@@ -44,7 +44,7 @@ SSHy uses the OpenSSH `ssh-keygen` that ships with Windows 10 and 11. Your keys 
 
 ## Download
 
-Get `SSHy.exe` from [Releases](../../releases) and run it. No installer, no .NET runtime needed.
+Get `SSHy-win-x64.exe` from [Releases](../../releases) and run it. No installer, no .NET runtime needed.
 
 A Linux build is published as well but has not been tested yet.
 
