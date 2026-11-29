@@ -11,11 +11,22 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Reload();
+    }
+
+    void Reload()
+    {
         var keys = KeyService.Scan(KeyService.SshDir);
         KeyList.ItemsSource = keys;
         SubTitle.Text = $"{keys.Count} keys in {KeyService.SshDir}";
         EmptyHint.IsVisible = keys.Count == 0;
         KeyList.IsVisible = keys.Count > 0;
+    }
+
+    async void NewKey(object? sender, RoutedEventArgs e)
+    {
+        if (await new NewKeyWindow().ShowDialog<bool>(this))
+            Reload();
     }
 
     async void CopyPublicKey(object? sender, RoutedEventArgs e)

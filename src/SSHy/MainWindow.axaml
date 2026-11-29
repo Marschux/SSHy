@@ -4,10 +4,13 @@
         x:Class="SSHy.MainWindow"
         Title="SSHy" Width="1000" Height="680">
   <DockPanel Margin="24">
-    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16" Spacing="2">
-      <TextBlock Text="SSH Keys" FontSize="24" FontWeight="SemiBold"/>
-      <TextBlock x:Name="SubTitle" Opacity="0.6"/>
-    </StackPanel>
+    <Grid DockPanel.Dock="Top" Margin="0,0,0,16" ColumnDefinitions="*,Auto">
+      <StackPanel Spacing="2">
+        <TextBlock Text="SSH Keys" FontSize="24" FontWeight="SemiBold"/>
+        <TextBlock x:Name="SubTitle" Opacity="0.6"/>
+      </StackPanel>
+      <Button Grid.Column="1" Content="New key" Classes="accent" VerticalAlignment="Center" Click="NewKey"/>
+    </Grid>
 
     <TextBlock x:Name="EmptyHint" IsVisible="False" Opacity="0.6"
                Text="No keys found." HorizontalAlignment="Center" VerticalAlignment="Center"/>

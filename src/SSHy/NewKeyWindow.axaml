@@ -1,0 +1,42 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SSHy.NewKeyWindow"
+        Title="New key" Width="440" SizeToContent="Height"
+        CanResize="False" WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="24" Spacing="12">
+    <TextBlock Text="New SSH key" FontSize="20" FontWeight="SemiBold"/>
+
+    <StackPanel Spacing="4">
+      <TextBlock Text="Name"/>
+      <TextBox x:Name="NameBox" Watermark="id_ed25519_myserver"/>
+    </StackPanel>
+
+    <StackPanel Spacing="4">
+      <TextBlock Text="Type"/>
+      <ComboBox x:Name="TypeBox" SelectedIndex="0" HorizontalAlignment="Stretch">
+        <ComboBoxItem Content="ED25519 (recommended)"/>
+        <ComboBoxItem Content="RSA 4096 (for old servers)"/>
+      </ComboBox>
+    </StackPanel>
+
+    <StackPanel Spacing="4">
+      <TextBlock Text="Comment"/>
+      <TextBox x:Name="CommentBox"/>
+    </StackPanel>
+
+    <StackPanel Spacing="4">
+      <TextBlock Text="Passphrase (optional)"/>
+      <TextBox x:Name="PassBox" PasswordChar="•" TextChanged="PassChanged"/>
+      <TextBox x:Name="Pass2Box" PasswordChar="•" Watermark="Repeat passphrase"/>
+      <TextBlock x:Name="NoPassHint" TextWrapping="Wrap" FontSize="12" Foreground="Orange"
+                 Text="Without a passphrase, anyone who gets this file can use the key."/>
+    </StackPanel>
+
+    <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="IndianRed" IsVisible="False"/>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="Cancel" Click="Cancel"/>
+      <Button Content="Create" Classes="accent" IsDefault="True" Click="Create"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

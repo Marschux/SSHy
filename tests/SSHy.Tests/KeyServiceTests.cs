@@ -44,4 +44,61 @@ public class KeyServiceTests
         }
         finally { Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void Create_generates_key_that_scan_finds()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            KeyService.Create(dir, "new_key", "ed25519", "me@test", "");
+
+            var key = Assert.Single(KeyService.Scan(dir));
+            Assert.Equal("new_key", key.Name);
+            Assert.Equal("ED25519", key.Type);
+            Assert.Equal("me@test", key.Comment);
+            Assert.True(key.HasPrivate);
+            Assert.Throws<IOException>(() => KeyService.Create(dir, "new_key", "ed25519", "", ""));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void Create_with_passphrase_survives_quoting()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            const string pass = "p@ss word \"quoted\" \\end";
+            var path = KeyService.Create(dir, "locked", "ed25519", "", pass);
+
+            Assert.Equal(0, Keygen("-y", "-P", pass, "-f", path));
+            Assert.NotEqual(0, Keygen("-y", "-P", "wrong", "-f", path));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    static int Keygen(params string[] args)
+    {
+        var psi = new System.Diagnostics.ProcessStartInfo(KeyService.KeygenPath, args)
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            RedirectStandardInput = true,
+        };
+        using var p = System.Diagnostics.Process.Start(psi)!;
+        p.StandardInput.Close();
+        p.StandardOutput.ReadToEnd();
+        p.WaitForExit();
+        return p.ExitCode;
+    }
+
+    [Theory]
+    [InlineData("ok_name-1.key", true)]
+    [InlineData("../evil", false)]
+    [InlineData("a b", false)]
+    [InlineData("..", false)]
+    [InlineData("", false)]
+    public void IsValidName_blocks_paths(string name, bool valid) =>
+        Assert.Equal(valid, KeyService.IsValidName(name));
 }
