@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace SSHy;
 
-public enum FlipResult { Ignored, First, Match, Miss }
+public enum FlipResult { Ignored, First, Hidden, Match, Miss }
 
 // Pairs of random key glyphs, face down. Flip two; equal ones stay open.
 public class MemoryGame
@@ -32,8 +32,15 @@ public class MemoryGame
     // On Miss the UI shows both cards briefly, then turns them back.
     public FlipResult Flip(int i)
     {
-        if (Solved[i] || i == _open)
+        if (Solved[i])
             return FlipResult.Ignored;
+        if (i == _open)
+        {
+            // Turning the open card back costs a move, so peeking is not free.
+            _open = null;
+            Moves++;
+            return FlipResult.Hidden;
+        }
         if (_open is not { } other)
         {
             _open = i;

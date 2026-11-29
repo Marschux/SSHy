@@ -60,7 +60,7 @@ public partial class MemoryPage : Page
         if (result == FlipResult.Ignored)
             return;
         _clock.Start();
-        Show(i, true);
+        Show(i, result != FlipResult.Hidden);
         if (result != FlipResult.First)
             Score.Text = $"{_game.Moves} moves";
         if (result == FlipResult.Miss)

@@ -15,7 +15,9 @@ public class MemoryGameTests
         var other = Enumerable.Range(1, 3).First(i => i != pair);
 
         Assert.Equal(FlipResult.First, game.Flip(a));
-        Assert.Equal(FlipResult.Ignored, game.Flip(a));
+        Assert.Equal(FlipResult.Hidden, game.Flip(a));
+        Assert.Equal(1, game.Moves);
+        Assert.Equal(FlipResult.First, game.Flip(a));
         Assert.Equal(FlipResult.Miss, game.Flip(other));
         Assert.Equal(FlipResult.First, game.Flip(a));
         Assert.Equal(FlipResult.Match, game.Flip(pair));
@@ -26,6 +28,6 @@ public class MemoryGameTests
         game.Flip(rest[0]);
         Assert.Equal(FlipResult.Match, game.Flip(rest[1]));
         Assert.True(game.Done);
-        Assert.Equal(3, game.Moves);
+        Assert.Equal(4, game.Moves);
     }
 }
