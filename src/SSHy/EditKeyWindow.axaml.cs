@@ -20,6 +20,8 @@ public partial class EditKeyWindow : Window
         if (key is null)
             return;
 
+        Glyph.Fingerprint = key.Fingerprint;
+        FingerprintText.Text = key.Fingerprint;
         NameBox.Text = key.Name;
         CommentBox.Text = key.Comment;
         GroupBox.ItemsSource = GroupStore.Default.AllGroups();

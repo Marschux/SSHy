@@ -2,47 +2,85 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:SSHy"
         x:Class="SSHy.MainWindow"
-        Title="SSHy" Width="1000" Height="680">
-  <DockPanel Margin="24">
-    <Grid DockPanel.Dock="Top" Margin="0,0,0,16" ColumnDefinitions="*,Auto">
-      <StackPanel Spacing="2">
-        <TextBlock Text="SSH Keys" FontSize="24" FontWeight="SemiBold"/>
-        <TextBlock x:Name="SubTitle" Opacity="0.6"/>
-        <TextBlock x:Name="StatusText" TextWrapping="Wrap" FontSize="12" IsVisible="False"/>
-      </StackPanel>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        Title="SSHy" Width="1000" Height="700" MinWidth="720" MinHeight="420">
+  <DockPanel>
+    <!-- Top bar: mark, name, scope on the left; actions on the right. -->
+    <Border DockPanel.Dock="Top" Padding="24,16"
+            Background="{DynamicResource LayerFillColorAltBrush}">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <Panel Width="34" Height="34">
+            <Border CornerRadius="8" Background="{DynamicResource AccentFillColorDefaultBrush}" Opacity="0.18"/>
+            <!-- Key mark: a ring and a bit. -->
+            <Path Fill="{DynamicResource AccentTextFillColorPrimaryBrush}" Stretch="Uniform" Margin="7"
+                  Data="M7,2 A5,5 0 1 1 7,12 A5,5 0 1 1 7,2 Z M7,5 A2,2 0 1 0 7,9 A2,2 0 1 0 7,5 Z M11.5,6 L22,6 L22,9 L20,9 L20,11 L17,11 L17,9 L11.5,9 Z"/>
+          </Panel>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="SSHy" FontSize="17" FontWeight="SemiBold"/>
+            <TextBlock x:Name="SubTitle" Classes="secondary" FontSize="12"/>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button Content="Import" Classes="subtle" Click="Import"/>
+          <Button Content="Export" Classes="subtle" Click="Export"/>
+          <Button Content="New key" Classes="accent" Margin="6,0,0,0" Click="NewKey"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border x:Name="StatusBar" DockPanel.Dock="Top" Padding="24,10" IsVisible="False"
+            Background="{DynamicResource SystemFillColorNeutralBackgroundBrush}">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock x:Name="StatusText" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13"/>
+        <Button Grid.Column="1" Content="Dismiss" Classes="subtle" MinWidth="0" Click="DismissStatus"/>
+      </Grid>
+    </Border>
+
+    <!-- Empty state keeps the frame and names the two ways in. -->
+    <StackPanel x:Name="EmptyHint" IsVisible="False" Spacing="12"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+      <TextBlock Text="No keys in your .ssh folder yet" Classes="title" HorizontalAlignment="Center"/>
+      <TextBlock Text="Create a new key, or import an archive exported from SSHy." Classes="secondary"
+                 HorizontalAlignment="Center"/>
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
         <Button Content="Import" Click="Import"/>
-        <Button Content="Export" Click="Export"/>
         <Button Content="New key" Classes="accent" Click="NewKey"/>
       </StackPanel>
-    </Grid>
-
-    <TextBlock x:Name="EmptyHint" IsVisible="False" Opacity="0.6"
-               Text="No keys found." HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </StackPanel>
 
     <ScrollViewer x:Name="KeyScroll">
-      <ItemsControl x:Name="KeyList">
+      <ItemsControl x:Name="KeyList" MaxWidth="920" Margin="24,8,24,32">
         <ItemsControl.DataTemplates>
           <DataTemplate x:DataType="local:GroupHeader">
-            <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Opacity="0.55"
-                       Margin="4,18,0,4"/>
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,22,0,8">
+              <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"/>
+              <TextBlock Text="{Binding Count}" Classes="secondary" FontSize="14"/>
+            </StackPanel>
           </DataTemplate>
           <DataTemplate x:DataType="local:SshKey">
-            <Border Padding="16,10" Margin="0,2" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
-              <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Spacing="2">
+            <Border Classes="row" Padding="14,12" Margin="0,0,0,4" CornerRadius="8">
+              <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
+                <local:KeyGlyph Fingerprint="{Binding Fingerprint}" Width="40" Height="40"
+                                VerticalAlignment="Center" ToolTip.Tip="{Binding Fingerprint}"/>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
                   <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15"/>
-                    <TextBlock Text="no private key" Foreground="Orange" FontSize="12"
-                               VerticalAlignment="Center" IsVisible="{Binding MissingPrivate}"/>
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                    <Border IsVisible="{Binding MissingPrivate}" CornerRadius="4" Padding="6,1" VerticalAlignment="Center"
+                            Background="{DynamicResource SystemFillColorCautionBackgroundBrush}">
+                      <TextBlock Text="Public key only" FontSize="11"
+                                 Foreground="{DynamicResource SystemFillColorCautionBrush}"/>
+                    </Border>
                   </StackPanel>
-                  <TextBlock Text="{Binding Details}" FontFamily="Consolas,monospace" FontSize="12" Opacity="0.7"/>
-                  <TextBlock Text="{Binding Comment}" FontSize="12" Opacity="0.7"/>
+                  <TextBlock Text="{Binding Summary}" Classes="secondary" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                  <Button Content="Copy public key" Click="CopyPublicKey"/>
-                  <Button Content="Edit" Click="EditKey"/>
-                  <Button Content="Delete" Foreground="IndianRed" Click="DeleteKey"/>
+                <TextBlock Grid.Column="2" Text="{Binding ShortFingerprint}" VerticalAlignment="Center"
+                           FontFamily="Cascadia Mono,Consolas,DejaVu Sans Mono,monospace" FontSize="12"
+                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                           ToolTip.Tip="{Binding Fingerprint}"/>
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                  <Button Content="Copy key" Click="CopyPublicKey" MinWidth="96" ToolTip.Tip="Copy the public key to the clipboard"/>
+                  <Button Content="Edit" Classes="subtle" Click="EditKey"/>
+                  <Button Content="Delete" Classes="subtle danger" Click="DeleteKey"/>
                 </StackPanel>
               </Grid>
             </Border>
@@ -51,4 +89,13 @@
       </ItemsControl>
     </ScrollViewer>
   </DockPanel>
+
+  <Window.Styles>
+    <Style Selector="Border.row">
+      <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+    </Style>
+    <Style Selector="Border.row:pointerover">
+      <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+    </Style>
+  </Window.Styles>
 </Window>

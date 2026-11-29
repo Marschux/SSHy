@@ -1,29 +1,38 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:SSHy"
         x:Class="SSHy.EditKeyWindow"
         Title="Edit key" Width="440" SizeToContent="Height"
         CanResize="False" WindowStartupLocation="CenterOwner">
-  <StackPanel Margin="24" Spacing="12">
-    <TextBlock Text="Edit SSH key" FontSize="20" FontWeight="SemiBold"/>
+  <StackPanel Margin="24,20,24,24" Spacing="14">
+    <StackPanel Orientation="Horizontal" Spacing="12">
+      <local:KeyGlyph x:Name="Glyph" Width="44" Height="44"/>
+      <StackPanel VerticalAlignment="Center" Spacing="2">
+        <TextBlock Text="Edit SSH key" Classes="title"/>
+        <TextBlock x:Name="FingerprintText" FontSize="12"
+                   FontFamily="Cascadia Mono,Consolas,DejaVu Sans Mono,monospace"
+                   Foreground="{DynamicResource TextFillColorTertiaryBrush}"/>
+      </StackPanel>
+    </StackPanel>
 
     <StackPanel Spacing="4">
-      <TextBlock Text="Name"/>
+      <TextBlock Text="Name" Classes="label"/>
       <TextBox x:Name="NameBox"/>
     </StackPanel>
 
     <StackPanel Spacing="4">
-      <TextBlock Text="Group"/>
+      <TextBlock Text="Group" Classes="label"/>
       <AutoCompleteBox x:Name="GroupBox" MinimumPrefixLength="0" FilterMode="Contains"
                        PlaceholderText="No group"/>
     </StackPanel>
 
     <StackPanel Spacing="4">
-      <TextBlock Text="Comment"/>
+      <TextBlock Text="Comment" Classes="label"/>
       <TextBox x:Name="CommentBox"/>
     </StackPanel>
 
     <StackPanel x:Name="CurrentPassPanel" Spacing="4">
-      <TextBlock Text="Current passphrase"/>
+      <TextBlock Text="Current passphrase" Classes="label"/>
       <TextBox x:Name="CurrentPassBox" PasswordChar="•"/>
     </StackPanel>
 
@@ -32,12 +41,12 @@
       <StackPanel x:Name="NewPassPanel" Spacing="4" IsVisible="False">
         <TextBox x:Name="NewPassBox" PasswordChar="•" PlaceholderText="New passphrase" TextChanged="NewPassChanged"/>
         <TextBox x:Name="NewPass2Box" PasswordChar="•" PlaceholderText="Repeat new passphrase"/>
-        <TextBlock x:Name="NoPassHint" TextWrapping="Wrap" FontSize="12" Foreground="Orange"
+        <TextBlock x:Name="NoPassHint" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource SystemFillColorCautionBrush}"
                    Text="Empty removes the passphrase. Anyone who gets this file can then use the key."/>
       </StackPanel>
     </StackPanel>
 
-    <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="IndianRed" IsVisible="False"/>
+    <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}" IsVisible="False"/>
 
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button Content="Cancel" Click="Cancel"/>

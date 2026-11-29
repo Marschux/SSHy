@@ -11,7 +11,8 @@ namespace SSHy;
 public record SshKey(string Name, string PublicPath, bool HasPrivate, string Type, string Fingerprint, string Comment)
 {
     public string PrivatePath => PublicPath[..^4];
-    public string Details => $"{Type}  ·  {Fingerprint}";
+    public string Summary => Comment.Length > 0 ? $"{Type}  ·  {Comment}" : Type;
+    public string ShortFingerprint => Fingerprint.Length > 24 ? $"{Fingerprint[7..15]}…{Fingerprint[^5..]}" : Fingerprint;
     public bool MissingPrivate => !HasPrivate;
 }
 

@@ -3,22 +3,22 @@
         x:Class="SSHy.NewKeyWindow"
         Title="New key" Width="440" SizeToContent="Height"
         CanResize="False" WindowStartupLocation="CenterOwner">
-  <StackPanel Margin="24" Spacing="12">
-    <TextBlock Text="New SSH key" FontSize="20" FontWeight="SemiBold"/>
+  <StackPanel Margin="24,20,24,24" Spacing="14">
+    <TextBlock Text="New SSH key" Classes="title"/>
 
     <StackPanel Spacing="4">
-      <TextBlock Text="Name"/>
+      <TextBlock Text="Name" Classes="label"/>
       <TextBox x:Name="NameBox" PlaceholderText="id_ed25519_myserver"/>
     </StackPanel>
 
     <StackPanel Spacing="4">
-      <TextBlock Text="Group"/>
+      <TextBlock Text="Group" Classes="label"/>
       <AutoCompleteBox x:Name="GroupBox" MinimumPrefixLength="0" FilterMode="Contains"
                        PlaceholderText="No group"/>
     </StackPanel>
 
     <StackPanel Spacing="4">
-      <TextBlock Text="Type"/>
+      <TextBlock Text="Type" Classes="label"/>
       <ComboBox x:Name="TypeBox" SelectedIndex="0" HorizontalAlignment="Stretch">
         <ComboBoxItem Content="ED25519 (recommended)"/>
         <ComboBoxItem Content="RSA 4096 (for old servers)"/>
@@ -26,19 +26,19 @@
     </StackPanel>
 
     <StackPanel Spacing="4">
-      <TextBlock Text="Comment"/>
+      <TextBlock Text="Comment" Classes="label"/>
       <TextBox x:Name="CommentBox"/>
     </StackPanel>
 
     <StackPanel Spacing="4">
-      <TextBlock Text="Passphrase (optional)"/>
+      <TextBlock Text="Passphrase (optional)" Classes="label"/>
       <TextBox x:Name="PassBox" PasswordChar="•" TextChanged="PassChanged"/>
       <TextBox x:Name="Pass2Box" PasswordChar="•" PlaceholderText="Repeat passphrase"/>
-      <TextBlock x:Name="NoPassHint" TextWrapping="Wrap" FontSize="12" Foreground="Orange"
+      <TextBlock x:Name="NoPassHint" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource SystemFillColorCautionBrush}"
                  Text="Without a passphrase, anyone who gets this file can use the key."/>
     </StackPanel>
 
-    <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="IndianRed" IsVisible="False"/>
+    <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}" IsVisible="False"/>
 
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
       <Button Content="Cancel" Click="Cancel"/>

@@ -21,7 +21,7 @@ public partial class MainWindow : Window
     {
         var keys = KeyService.Scan(KeyService.SshDir);
         KeyList.ItemsSource = GroupStore.Default.Arrange(keys);
-        SubTitle.Text = $"{keys.Count} keys in {KeyService.SshDir}";
+        SubTitle.Text = $"{KeyService.SshDir}  ·  {keys.Count} {(keys.Count == 1 ? "key" : "keys")}";
         EmptyHint.IsVisible = keys.Count == 0;
         KeyScroll.IsVisible = keys.Count > 0;
     }
@@ -31,9 +31,13 @@ public partial class MainWindow : Window
     void ShowStatus(string text, bool error = false)
     {
         StatusText.Text = text;
-        StatusText.Foreground = error ? Brushes.IndianRed : Brushes.Gray;
-        StatusText.IsVisible = true;
+        var key = error ? "SystemFillColorCriticalBackgroundBrush" : "SystemFillColorSuccessBackgroundBrush";
+        if (this.TryFindResource(key, ActualThemeVariant, out var brush))
+            StatusBar.Background = brush as IBrush;
+        StatusBar.IsVisible = true;
     }
+
+    void DismissStatus(object? sender, RoutedEventArgs e) => StatusBar.IsVisible = false;
 
     async void Export(object? sender, RoutedEventArgs e)
     {
@@ -110,8 +114,8 @@ public partial class MainWindow : Window
             return;
 
         var message = key.HasPrivate
-            ? $"Delete {key.Name} and {key.Name}.pub? This cannot be undone."
-            : $"Delete {key.Name}.pub? This cannot be undone.";
+            ? $"{key.Name} and {key.Name}.pub will be removed from your .ssh folder. This cannot be undone."
+            : $"{key.Name}.pub will be removed from your .ssh folder. This cannot be undone.";
         if (!await new ConfirmWindow(message).ShowDialog<bool>(this))
             return;
 
@@ -136,6 +140,6 @@ public partial class MainWindow : Window
         await Clipboard.SetTextAsync(File.ReadAllText(key.PublicPath).Trim());
         button.Content = "Copied";
         await Task.Delay(1500);
-        button.Content = "Copy public key";
+        button.Content = "Copy key";
     }
 }
