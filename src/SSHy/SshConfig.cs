@@ -19,7 +19,20 @@ public class ConfigBlock(string[] hosts, bool appliesToAll)
     public string[] Hosts => hosts;
     public bool AppliesToAll => appliesToAll; // "Host *" or "Match all"
     public bool IdentitiesOnly { get; set; }
+    public string HostName { get; set; } = "";
+    public string User { get; set; } = "";
+    public string Port { get; set; } = "";
     public List<ConfigRef> Identities { get; } = [];
+
+    // "tb5 → root@192.168.2.60:2222"; parts not set in the block are left out.
+    public string Summary
+    {
+        get
+        {
+            var target = (User.Length > 0 ? User + "@" : "") + HostName + (Port.Length > 0 ? ":" + Port : "");
+            return string.Join(", ", Hosts) + (HostName.Length > 0 ? " → " + target : "");
+        }
+    }
 }
 
 // Reads ~/.ssh/config to find which Host aliases use which key, and tests logins through them.
@@ -49,6 +62,13 @@ public static class SshConfig
             }
         return result;
     }
+
+    // Host blocks that use the key, as "alias → user@host:port".
+    public static List<string> HostSummaries(string configPath, string keyName) =>
+        Blocks(configPath)
+            .Where(b => b.Hosts.Length > 0 && b.Identities.Any(id => id.KeyName == keyName))
+            .Select(b => b.Summary)
+            .ToList();
 
     // The config split into sections: the part before the first Host, then one per Host/Match line.
     // Only IdentityFiles inside the ssh dir are listed. Line numbers are 0-based.
@@ -86,6 +106,12 @@ public static class SshConfig
             }
             else if (keyword.Equals("IdentitiesOnly", StringComparison.OrdinalIgnoreCase))
                 current.IdentitiesOnly = value.Equals("yes", StringComparison.OrdinalIgnoreCase);
+            else if (keyword.Equals("HostName", StringComparison.OrdinalIgnoreCase))
+                current.HostName = value;
+            else if (keyword.Equals("User", StringComparison.OrdinalIgnoreCase))
+                current.User = value;
+            else if (keyword.Equals("Port", StringComparison.OrdinalIgnoreCase))
+                current.Port = value;
             else if (keyword.Equals("IdentityFile", StringComparison.OrdinalIgnoreCase))
             {
                 var path = value.Trim('"');

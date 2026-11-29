@@ -20,6 +20,9 @@ public class SshConfigTests
                 "  IdentityFile=\"~/.ssh/id_tb.pub\"",
                 "Host tb2",
                 $"  IdentityFile {Path.Combine(dir, "id_tb")}",
+                "  HostName 10.0.0.2",
+                "  User root",
+                "  Port 2222",
                 "Host *",
                 "  IdentityFile ~/.ssh/id_default",
                 "Match host x",
@@ -34,6 +37,8 @@ public class SshConfigTests
             Assert.Equal(["tb1", "tb1-alt", "tb2"], map["id_tb"]);
             Assert.Empty(map["id_default"]);
             Assert.Empty(SshConfig.HostsByKey(Path.Combine(dir, "missing")));
+            Assert.Equal(["gitlab.com → gitlab.com"], SshConfig.HostSummaries(Path.Combine(dir, "config"), "id_gitlab"));
+            Assert.Equal(["tb1, tb1-alt", "tb2 → root@10.0.0.2:2222"], SshConfig.HostSummaries(Path.Combine(dir, "config"), "id_tb"));
         }
         finally { Directory.Delete(dir, true); }
     }

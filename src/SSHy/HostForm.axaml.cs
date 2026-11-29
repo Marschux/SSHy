@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 
 namespace SSHy;
 
@@ -9,7 +10,19 @@ public partial class HostForm : UserControl
     bool IsEmpty => string.IsNullOrWhiteSpace(AliasBox.Text) && string.IsNullOrWhiteSpace(HostNameBox.Text)
         && string.IsNullOrWhiteSpace(UserBox.Text) && string.IsNullOrWhiteSpace(PortBox.Text);
 
-    public void Clear() => AliasBox.Text = HostNameBox.Text = UserBox.Text = PortBox.Text = "";
+    void ShowForm(object? sender, RoutedEventArgs e)
+    {
+        Form.IsVisible = true;
+        AddButton.IsVisible = false;
+        AliasBox.Focus();
+    }
+
+    public void Clear()
+    {
+        AliasBox.Text = HostNameBox.Text = UserBox.Text = PortBox.Text = "";
+        Form.IsVisible = false;
+        AddButton.IsVisible = true;
+    }
 
     // Null when nothing was entered. Error is set when the input cannot become a Host block.
     public HostEntry? Read(string configPath, out string? error)

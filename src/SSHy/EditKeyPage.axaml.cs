@@ -33,7 +33,15 @@ public partial class EditKeyPage : Page
         Group.Selected = GroupStore.Default.Get(key.Name);
         CurrentPassPanel.IsVisible = encrypted;
         ChangePassPanel.IsVisible = key.HasPrivate;
-        HostExpander.IsVisible = key.HasPrivate;
+        HostPanel.IsVisible = key.HasPrivate;
+        ShowHosts();
+    }
+
+    void ShowHosts()
+    {
+        var hosts = SshConfig.HostSummaries(SshConfig.DefaultPath, _key.Name);
+        HostList.ItemsSource = hosts;
+        NoHosts.IsVisible = hosts.Count == 0;
     }
 
     void ChangePassToggled(object? sender, RoutedEventArgs e) =>
@@ -154,7 +162,7 @@ public partial class EditKeyPage : Page
             ChangePassCheck.IsChecked = false;
             CurrentPassPanel.IsVisible = _encrypted;
             Host.Clear();
-            HostExpander.IsExpanded = false;
+            ShowHosts();
             TestButton.IsVisible = _key.CanTest;
 
             var info = "Saved.";

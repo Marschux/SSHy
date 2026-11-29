@@ -41,9 +41,21 @@
         </StackPanel>
       </StackPanel>
 
-      <Expander x:Name="HostExpander" Header="Add host to ssh config" HorizontalAlignment="Stretch">
+      <StackPanel x:Name="HostPanel" Spacing="4">
+        <TextBlock Text="Hosts in ssh config" Classes="label"/>
+        <ItemsControl x:Name="HostList">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <Border Padding="10,6" Margin="0,0,0,4" CornerRadius="4"
+                      Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                <TextBlock Text="{Binding}" FontFamily="Cascadia Mono,Consolas,DejaVu Sans Mono,monospace" FontSize="13"/>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock x:Name="NoHosts" Classes="secondary" Text="No host in your ssh config uses this key yet."/>
         <local:HostForm x:Name="Host"/>
-      </Expander>
+      </StackPanel>
 
       <TextBlock x:Name="InfoText" TextWrapping="Wrap" IsVisible="False"/>
       <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}" IsVisible="False"/>
