@@ -5,9 +5,9 @@ using Avalonia.Interactivity;
 
 namespace SSHy;
 
-public partial class NewKeyWindow : Window
+public partial class NewKeyPage : Page
 {
-    public NewKeyWindow()
+    public NewKeyPage()
     {
         InitializeComponent();
         CommentBox.Text = $"{Environment.UserName}@{Environment.MachineName}";

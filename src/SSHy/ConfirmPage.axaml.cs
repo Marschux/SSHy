@@ -3,11 +3,11 @@ using Avalonia.Interactivity;
 
 namespace SSHy;
 
-public partial class ConfirmWindow : Window
+public partial class ConfirmPage : Page
 {
-    public ConfirmWindow() : this("") { } // designer only
+    public ConfirmPage() : this("") { } // designer only
 
-    public ConfirmWindow(string message)
+    public ConfirmPage(string message)
     {
         InitializeComponent();
         MessageText.Text = message;

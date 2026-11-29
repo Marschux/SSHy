@@ -8,15 +8,15 @@ using Avalonia.Interactivity;
 
 namespace SSHy;
 
-public partial class AuditWindow : Window
+public partial class AuditPage : Page
 {
     public static readonly IValueConverter IsHigh = new FuncValueConverter<Severity, bool>(s => s == Severity.High);
     public static readonly IValueConverter IsMedium = new FuncValueConverter<Severity, bool>(s => s == Severity.Medium);
 
-    public AuditWindow()
+    public AuditPage()
     {
         InitializeComponent();
-        Opened += (_, _) => Run();
+        Run();
     }
 
     // Runs ssh-keygen per key, so it stays off the UI thread.
@@ -56,9 +56,9 @@ public partial class AuditWindow : Window
         {
             if (finding.Fix == FixKind.Passphrase)
             {
-                var dialog = new EditKeyWindow(finding.Key!, encrypted: false);
+                var dialog = new EditKeyPage(finding.Key!, encrypted: false);
                 dialog.ChangePassCheck.IsChecked = true;
-                await dialog.ShowDialog<bool>(this);
+                await Open(dialog);
             }
             else
             {

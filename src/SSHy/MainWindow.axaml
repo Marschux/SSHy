@@ -5,7 +5,7 @@
         Title="SSHy" Width="1000" Height="700" MinWidth="720" MinHeight="420">
   <DockPanel>
     <!-- Top bar: mark, name, scope on the left; actions on the right. -->
-    <Border DockPanel.Dock="Top" Padding="24,16"
+    <Border x:Name="TopBar" DockPanel.Dock="Top" Padding="24,16"
             Background="{DynamicResource LayerFillColorAltBrush}">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
@@ -38,70 +38,80 @@
       </Grid>
     </Border>
 
-    <!-- Empty state keeps the frame and names the two ways in. -->
-    <StackPanel x:Name="EmptyHint" IsVisible="False" Spacing="12"
-                HorizontalAlignment="Center" VerticalAlignment="Center">
-      <TextBlock Text="No keys in your .ssh folder yet" Classes="title" HorizontalAlignment="Center"/>
-      <TextBlock Text="Create a new key, or import an archive exported from SSHy." Classes="secondary"
-                 HorizontalAlignment="Center"/>
-      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
-        <Button Content="Import" Click="Import"/>
-        <Button Content="New key" Classes="accent" Click="NewKey"/>
-      </StackPanel>
-    </StackPanel>
+    <Panel>
+      <DockPanel x:Name="MainContent">
+        <!-- Empty state keeps the frame and names the two ways in. -->
+        <StackPanel x:Name="EmptyHint" IsVisible="False" Spacing="12"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+          <TextBlock Text="No keys in your .ssh folder yet" Classes="title" HorizontalAlignment="Center"/>
+          <TextBlock Text="Create a new key, or import an archive exported from SSHy." Classes="secondary"
+                     HorizontalAlignment="Center"/>
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+            <Button Content="Import" Click="Import"/>
+            <Button Content="New key" Classes="accent" Click="NewKey"/>
+          </StackPanel>
+        </StackPanel>
 
-    <TextBox x:Name="SearchBox" DockPanel.Dock="Top" MaxWidth="920" Margin="24,20,24,0"
-             PlaceholderText="Search name, comment, group or host" TextChanged="SearchChanged"/>
+        <TextBox x:Name="SearchBox" DockPanel.Dock="Top" MaxWidth="920" Margin="24,20,24,0"
+                 PlaceholderText="Search name, comment, group or host" TextChanged="SearchChanged"/>
 
-    <TextBlock x:Name="NoMatch" DockPanel.Dock="Top" IsVisible="False" Classes="secondary"
-               Margin="24,32" HorizontalAlignment="Center" Text="No key matches the search."/>
+        <TextBlock x:Name="NoMatch" DockPanel.Dock="Top" IsVisible="False" Classes="secondary"
+                   Margin="24,32" HorizontalAlignment="Center" Text="No key matches the search."/>
 
-    <ScrollViewer x:Name="KeyScroll">
-      <ItemsControl x:Name="KeyList" MaxWidth="920" Margin="24,0,24,32">
-        <ItemsControl.DataTemplates>
-          <DataTemplate x:DataType="local:GroupHeader">
-            <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,22,0,8">
-              <Ellipse Width="10" Height="10" Fill="{Binding Brush}" VerticalAlignment="Center"/>
-              <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"/>
-              <TextBlock Text="{Binding Count}" Classes="secondary" FontSize="14"/>
-            </StackPanel>
-          </DataTemplate>
-          <DataTemplate x:DataType="local:SshKey">
-            <Border Classes="row" Padding="14,12" Margin="0,0,0,4" CornerRadius="8"
-                    BorderThickness="3,0,0,0" BorderBrush="{Binding GroupBrush}">
-              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
-                <local:KeyGlyph Fingerprint="{Binding Fingerprint}" Width="40" Height="40"
-                                VerticalAlignment="Center" ToolTip.Tip="{Binding Fingerprint}"/>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-                  <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
-                    <Border IsVisible="{Binding MissingPrivate}" Classes="badge">
-                      <TextBlock Text="Public key only"/>
-                    </Border>
-                    <TextBlock Text="no passphrase" IsVisible="{Binding Unprotected}" FontSize="12" VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                               ToolTip.Tip="Anyone who gets this file can use the key. Set one via Edit."/>
-                  </StackPanel>
-                  <TextBlock Text="{Binding Summary}" Classes="secondary" TextTrimming="CharacterEllipsis"/>
-                  <TextBlock Text="{Binding UsedBy}" IsVisible="{Binding HasHosts}" Classes="secondary" FontSize="12"
-                             Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis"/>
+        <ScrollViewer x:Name="KeyScroll">
+          <ItemsControl x:Name="KeyList" MaxWidth="920" Margin="24,0,24,32">
+            <ItemsControl.DataTemplates>
+              <DataTemplate x:DataType="local:GroupHeader">
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,22,0,8">
+                  <Ellipse Width="10" Height="10" Fill="{Binding Brush}" VerticalAlignment="Center"/>
+                  <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"/>
+                  <TextBlock Text="{Binding Count}" Classes="secondary" FontSize="14"/>
                 </StackPanel>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                  <Button Content="Copy key" Click="CopyPublicKey" MinWidth="96" ToolTip.Tip="Copy the public key to the clipboard"/>
-                  <Button Content="Test" Classes="subtle" Click="TestKey" IsVisible="{Binding CanTest}"
-                          ToolTip.Tip="Log in with only this key on every host that uses it, show the host name and whether sudo works without a password"/>
-                  <Button Content="Edit" Classes="subtle" Click="EditKey"/>
-                  <Button Content="Delete" Classes="subtle danger" Click="DeleteKey"/>
-                </StackPanel>
-              </Grid>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.DataTemplates>
-      </ItemsControl>
-    </ScrollViewer>
+              </DataTemplate>
+              <DataTemplate x:DataType="local:SshKey">
+                <Border Classes="row" Padding="14,12" Margin="0,0,0,4" CornerRadius="8"
+                        BorderThickness="3,0,0,0" BorderBrush="{Binding GroupBrush}">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                    <local:KeyGlyph Fingerprint="{Binding Fingerprint}" Width="40" Height="40"
+                                    VerticalAlignment="Center" ToolTip.Tip="{Binding Fingerprint}"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                        <Border IsVisible="{Binding MissingPrivate}" Classes="badge">
+                          <TextBlock Text="Public key only"/>
+                        </Border>
+                        <TextBlock Text="no passphrase" IsVisible="{Binding Unprotected}" FontSize="12" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                   ToolTip.Tip="Anyone who gets this file can use the key. Set one via Edit."/>
+                      </StackPanel>
+                      <TextBlock Text="{Binding Summary}" Classes="secondary" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Text="{Binding UsedBy}" IsVisible="{Binding HasHosts}" Classes="secondary" FontSize="12"
+                                 Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                      <Button Content="Copy key" Click="CopyPublicKey" MinWidth="96" ToolTip.Tip="Copy the public key to the clipboard"/>
+                      <Button Content="Test" Classes="subtle" Click="TestKey" IsVisible="{Binding CanTest}"
+                              ToolTip.Tip="Log in with only this key on every host that uses it, show the host name and whether sudo works without a password"/>
+                      <Button Content="Edit" Classes="subtle" Click="EditKey"/>
+                      <Button Content="Delete" Classes="subtle danger" Click="DeleteKey"/>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.DataTemplates>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+
+      <!-- Pages (new key, edit, audit, groups, confirm) open here, on top of the list. -->
+      <Panel x:Name="PageHost"/>
+    </Panel>
   </DockPanel>
 
   <Window.Styles>
+    <Style Selector=":is(local|Page)">
+      <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}"/>
+    </Style>
     <Style Selector="Border.row">
       <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
     </Style>

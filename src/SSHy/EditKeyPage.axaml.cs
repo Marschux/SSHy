@@ -6,16 +6,16 @@ using Avalonia.Interactivity;
 
 namespace SSHy;
 
-public partial class EditKeyWindow : Window
+public partial class EditKeyPage : Page
 {
     readonly SshKey _key;
 
     public int ConfigUpdates { get; private set; }
     public string? AddedHost { get; private set; }
 
-    public EditKeyWindow() : this(null!, false) { } // designer only
+    public EditKeyPage() : this(null!, false) { } // designer only
 
-    public EditKeyWindow(SshKey key, bool encrypted)
+    public EditKeyPage(SshKey key, bool encrypted)
     {
         InitializeComponent();
         _key = key;

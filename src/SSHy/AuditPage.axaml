@@ -1,10 +1,8 @@
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="using:SSHy"
-        x:Class="SSHy.AuditWindow"
-        Title="Audit" Width="680" Height="620" MinWidth="520" MinHeight="360"
-        WindowStartupLocation="CenterOwner">
-  <DockPanel Margin="24,20,24,24">
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:SSHy"
+             x:Class="SSHy.AuditPage">
+  <DockPanel Margin="24,20,24,24" MaxWidth="920">
     <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,14">
       <StackPanel Spacing="2">
         <TextBlock Text="Audit" Classes="title"/>
@@ -28,8 +26,8 @@
                 <Border Padding="14,12" Margin="0,0,0,6" CornerRadius="8"
                         Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
                   <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                    <Border Classes="severity" Classes.high="{Binding Severity, Converter={x:Static local:AuditWindow.IsHigh}}"
-                            Classes.medium="{Binding Severity, Converter={x:Static local:AuditWindow.IsMedium}}"
+                    <Border Classes="severity" Classes.high="{Binding Severity, Converter={x:Static local:AuditPage.IsHigh}}"
+                            Classes.medium="{Binding Severity, Converter={x:Static local:AuditPage.IsMedium}}"
                             VerticalAlignment="Top" Margin="0,2,0,0">
                       <TextBlock Text="{Binding SeverityLabel}"/>
                     </Border>
@@ -67,7 +65,7 @@
     </TabControl>
   </DockPanel>
 
-  <Window.Styles>
+  <UserControl.Styles>
     <Style Selector="Border.severity">
       <Setter Property="CornerRadius" Value="4"/>
       <Setter Property="Padding" Value="7,1"/>
@@ -91,5 +89,5 @@
     <Style Selector="Border.severity.medium > TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}"/>
     </Style>
-  </Window.Styles>
-</Window>
+  </UserControl.Styles>
+</UserControl>

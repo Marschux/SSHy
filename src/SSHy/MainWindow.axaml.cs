@@ -21,6 +21,31 @@ public partial class MainWindow : Window
 
     static string ConfigPath => SshConfig.DefaultPath;
 
+    readonly Stack<Page> _pages = new();
+
+    // Shows a page over the list, only the top one is in the tree, so Escape/Enter reach only it.
+    public async Task<bool> Open(Page page)
+    {
+        if (_pages.TryPeek(out var below))
+            PageHost.Children.Remove(below);
+        _pages.Push(page);
+        PageHost.Children.Add(page);
+        TopBar.IsEnabled = MainContent.IsEnabled = false;
+        try
+        {
+            return await page.Result;
+        }
+        finally
+        {
+            _pages.Pop();
+            PageHost.Children.Remove(page);
+            if (_pages.TryPeek(out var top))
+                PageHost.Children.Add(top);
+            else
+                TopBar.IsEnabled = MainContent.IsEnabled = true;
+        }
+    }
+
     List<SshKey> _keys = [];
 
     void Reload()
@@ -65,13 +90,13 @@ public partial class MainWindow : Window
 
     async void OpenAudit(object? sender, RoutedEventArgs e)
     {
-        await new AuditWindow().ShowDialog<bool>(this);
+        await Open(new AuditPage());
         Reload(); // fixes may have changed keys or the config
     }
 
     async void ManageGroups(object? sender, RoutedEventArgs e)
     {
-        await new GroupsWindow().ShowDialog<bool>(this);
+        await Open(new GroupsPage());
         Render();
     }
 
@@ -161,8 +186,8 @@ public partial class MainWindow : Window
 
     async void NewKey(object? sender, RoutedEventArgs e)
     {
-        var dialog = new NewKeyWindow();
-        if (!await dialog.ShowDialog<bool>(this))
+        var dialog = new NewKeyPage();
+        if (!await Open(dialog))
             return;
         Reload();
         if (dialog.AddedHost is { } alias)
@@ -175,8 +200,8 @@ public partial class MainWindow : Window
             return;
 
         var encrypted = await Task.Run(() => KeyService.IsEncrypted(key));
-        var dialog = new EditKeyWindow(key, encrypted);
-        if (!await dialog.ShowDialog<bool>(this))
+        var dialog = new EditKeyPage(key, encrypted);
+        if (!await Open(dialog))
             return;
         Reload();
         if (dialog.ConfigUpdates > 0)
@@ -195,7 +220,7 @@ public partial class MainWindow : Window
             : $"{key.Name}.pub will be removed from your .ssh folder. This cannot be undone.";
         if (key.HasHosts)
             message += $"\n\nStill used by {string.Join(", ", key.Hosts)} in your ssh config. Those logins will stop working.";
-        if (!await new ConfirmWindow(message).ShowDialog<bool>(this))
+        if (!await Open(new ConfirmPage(message)))
             return;
 
         try

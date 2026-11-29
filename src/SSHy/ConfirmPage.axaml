@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SSHy.ConfirmPage" Background="#66000000">
+  <Border Width="420" CornerRadius="8" HorizontalAlignment="Center" VerticalAlignment="Center"
+          Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" BoxShadow="0 8 32 0 #40000000">
+    <StackPanel Margin="24,20,24,24" Spacing="10">
+      <TextBlock Text="Delete key?" Classes="title"/>
+      <TextBlock x:Name="MessageText" TextWrapping="Wrap"/>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,0,0">
+        <Button Content="Keep" IsCancel="True" Click="No"/>
+        <Button Content="Delete for good" Classes="critical" Click="Yes"/>
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -13,12 +13,12 @@ public record GroupRow(string Name, IBrush Brush, int Keys)
     public string KeyCount => Keys == 1 ? "1 key" : $"{Keys} keys";
 }
 
-public partial class GroupsWindow : Window
+public partial class GroupsPage : Page
 {
     readonly GroupStore _store = GroupStore.Default;
     string _newColor;
 
-    public GroupsWindow()
+    public GroupsPage()
     {
         InitializeComponent();
         _newColor = _store.NextColor();
