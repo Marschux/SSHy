@@ -107,9 +107,16 @@ public static class KeyService
     public static List<string> OrphanPrivateKeys(string dir) =>
         !Directory.Exists(dir) ? [] : Directory.EnumerateFiles(dir)
             .Where(p => !p.EndsWith(".pub") && !File.Exists(p + ".pub") && new FileInfo(p).Length < 64 * 1024
-                && LooksPrivate(File.ReadAllText(p)))
+                && LooksPrivate(TryRead(p)))
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+    // A locked or unreadable file in ~/.ssh must not break the audit.
+    static string TryRead(string path)
+    {
+        try { return File.ReadAllText(path); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return ""; }
+    }
 
     // Writes <key>.pub derived from the private key. Works without passphrase only.
     public static void CreatePublic(string privatePath)
@@ -118,7 +125,10 @@ public static class KeyService
         if (exit != 0)
             throw new InvalidOperationException(
                 $"The key has a passphrase (or is unreadable): {error} Create it in a terminal: ssh-keygen -y -f \"{privatePath}\" > \"{privatePath}.pub\"");
-        File.WriteAllText(privatePath + ".pub", output.Trim() + "\n");
+        // CreateNew: a .pub that appeared since the audit ran is never overwritten.
+        using var file = new FileStream(privatePath + ".pub", FileMode.CreateNew);
+        using var writer = new StreamWriter(file);
+        writer.Write(output.Trim() + "\n");
     }
 
     public static bool IsEncrypted(SshKey key) =>
