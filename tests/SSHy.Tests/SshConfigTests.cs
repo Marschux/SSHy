@@ -97,6 +97,15 @@ public class SshConfigTests
         finally { Directory.Delete(dir, true); }
     }
 
+    [Theory]
+    [InlineData("tb-01\nSSHY_SUDO_OK\n", "ok (tb-01, sudo ok)")]
+    [InlineData("runner\r\nSSHY_SUDO_NO\r\n", "ok (runner, sudo needs a password)")]
+    [InlineData("SSHY_SUDO_NO\n", "ok (sudo needs a password)")]
+    [InlineData("box\n", "ok (box)")]
+    [InlineData("", "ok")]
+    public void Describe_reads_probe_output(string stdout, string expected) =>
+        Assert.Equal(expected, SshConfig.Describe(stdout));
+
     [Fact]
     public async Task Test_reports_failure_for_unreachable_host()
     {

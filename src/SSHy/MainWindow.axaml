@@ -89,7 +89,7 @@
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                   <Button Content="Copy key" Click="CopyPublicKey" MinWidth="96" ToolTip.Tip="Copy the public key to the clipboard"/>
                   <Button Content="Test" Classes="subtle" Click="TestKey" IsVisible="{Binding CanTest}"
-                          ToolTip.Tip="Try a login with this key on every host that uses it"/>
+                          ToolTip.Tip="Log in with only this key on every host that uses it, show the host name and whether sudo works without a password"/>
                   <Button Content="Edit" Classes="subtle" Click="EditKey"/>
                   <Button Content="Delete" Classes="subtle danger" Click="DeleteKey"/>
                 </StackPanel>

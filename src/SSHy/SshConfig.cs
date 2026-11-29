@@ -128,8 +128,30 @@ public static class SshConfig
         File.Move(tmp, configPath, overwrite: true);
     }
 
-    // Logs in through the alias with only this key and runs "exit". ssh exits with 255 on its own
-    // errors (auth, network); any other code means the login itself worked.
+    const string SudoOk = "SSHY_SUDO_OK", SudoNo = "SSHY_SUDO_NO";
+
+    // Prints the machine's name and whether sudo works without a password. Hosts without a shell
+    // (gitlab.com) refuse the command; the login itself still counts.
+    const string Probe = $"hostname; if sudo -n true 2>/dev/null; then echo {SudoOk}; else echo {SudoNo}; fi";
+
+    // Turns the probe's output into "ok (tb-01, sudo ok)", or plain "ok" when the host ran no command.
+    public static string Describe(string stdout)
+    {
+        var lines = stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var sudo = lines.Contains(SudoOk) ? "sudo ok" : lines.Contains(SudoNo) ? "sudo needs a password" : null;
+        var name = lines.FirstOrDefault(l => l is not (SudoOk or SudoNo));
+        return (name, sudo) switch
+        {
+            (null, null) => "ok",
+            (_, null) => $"ok ({name})",
+            (null, _) => $"ok ({sudo})",
+            _ => $"ok ({name}, {sudo})",
+        };
+    }
+
+    // Logs in through the alias with only this key, no password fallback, and runs the probe.
+    // A host seen for the first time is added to known_hosts (accept-new); a changed host key still fails.
+    // ssh exits with 255 on its own errors (auth, network, host key); any other code means the login worked.
     public static async Task<ConnectionResult> Test(string host, string keyPath)
     {
         var psi = new ProcessStartInfo(SshPath)
@@ -139,7 +161,11 @@ public static class SshConfig
             RedirectStandardInput = true,
             CreateNoWindow = true,
         };
-        foreach (var arg in new[] { "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "IdentitiesOnly=yes", "-i", keyPath, host, "exit" })
+        foreach (var arg in new[]
+        {
+            "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "IdentitiesOnly=yes",
+            "-o", "StrictHostKeyChecking=accept-new", "-i", keyPath, host, Probe,
+        })
             psi.ArgumentList.Add(arg);
 
         using var p = Process.Start(psi)!;
@@ -153,8 +179,8 @@ public static class SshConfig
             p.Kill(true);
             return new(host, false, "timed out");
         }
-        await stdout;
+        var output = await stdout;
         var error = (await stderr).Trim().Split('\n').LastOrDefault()?.Trim() ?? "";
-        return p.ExitCode == 255 ? new(host, false, error.Length > 0 ? error : "failed") : new(host, true, "ok");
+        return p.ExitCode == 255 ? new(host, false, error.Length > 0 ? error : "failed") : new(host, true, Describe(output));
     }
 }

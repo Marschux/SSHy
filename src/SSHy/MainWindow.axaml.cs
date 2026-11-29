@@ -83,7 +83,7 @@ public partial class MainWindow : Window
         button.IsEnabled = true;
 
         var failed = results.Any(r => !r.Ok);
-        var text = $"{key.Name}: " + string.Join("  ·  ", results.Select(r => r.Ok ? $"{r.Host} ok" : $"{r.Host} failed ({r.Message})"));
+        var text = $"{key.Name}: " + string.Join("  ·  ", results.Select(r => r.Ok ? $"{r.Host} {r.Message}" : $"{r.Host} failed ({r.Message})"));
         if (failed && !key.Unprotected)
             text += "  The key has a passphrase: load it into ssh-agent (ssh-add) so the test can use it.";
         ShowStatus(text, error: failed);
