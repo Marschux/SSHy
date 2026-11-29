@@ -9,24 +9,28 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+          - os: ubuntu-latest
+            rid: linux-x64
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-dotnet@v4
         with:
-          node-version: lts/*
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: swatinem/rust-cache@v2
+          dotnet-version: 10.0.x
+      - run: dotnet format --verify-no-changes
+      - run: dotnet test
+      - run: dotnet publish src/SSHy -c Release -r ${{ matrix.rid }} -o publish
+      - run: mv publish/SSHy.exe SSHy-${{ matrix.rid }}.exe
+        if: runner.os == 'Windows'
+        shell: bash
+      - run: mv publish/SSHy SSHy-${{ matrix.rid }}
+        if: runner.os == 'Linux'
+      - uses: softprops/action-gh-release@v2
         with:
-          workspaces: src-tauri
-      - run: npm ci
-      - run: cargo test
-        working-directory: src-tauri
-      - uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tagName: ${{ github.ref_name }}
-          releaseName: SSHy ${{ github.ref_name }}
-          releaseDraft: true
+          draft: true
+          files: SSHy-${{ matrix.rid }}*
