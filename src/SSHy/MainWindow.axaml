@@ -1,9 +1,31 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        xmlns:local="using:SSHy"
         x:Class="SSHy.MainWindow"
         Title="SSHy" Width="1000" Height="680">
-    <TextBlock Text="SSHy" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+  <DockPanel Margin="24">
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16" Spacing="2">
+      <TextBlock Text="SSH Keys" FontSize="24" FontWeight="SemiBold"/>
+      <TextBlock x:Name="SubTitle" Opacity="0.6"/>
+    </StackPanel>
+
+    <TextBlock x:Name="EmptyHint" IsVisible="False" Opacity="0.6"
+               Text="No keys found." HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+    <ListBox x:Name="KeyList">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="local:SshKey">
+          <StackPanel Margin="4,6" Spacing="2">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15"/>
+              <TextBlock Text="no private key" Foreground="Orange" FontSize="12"
+                         VerticalAlignment="Center" IsVisible="{Binding MissingPrivate}"/>
+            </StackPanel>
+            <TextBlock Text="{Binding Details}" FontFamily="Consolas,monospace" FontSize="12" Opacity="0.7"/>
+            <TextBlock Text="{Binding Comment}" FontSize="12" Opacity="0.7"/>
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
 </Window>
