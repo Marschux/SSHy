@@ -37,7 +37,7 @@ public class GroupStoreTests
     [Fact]
     public void Arrange_without_groups_has_no_headers()
     {
-        var items = NewStore().Store.Arrange([Key("a"), Key("b")]);
+        var items = GroupStore.Arrange([Key("a"), Key("b")], NewStore().Store.Load());
         Assert.All(items, i => Assert.IsType<SshKey>(i));
     }
 
@@ -49,7 +49,7 @@ public class GroupStoreTests
         store.Set("h1", "home");
         store.Set("w2", "Work");
 
-        var items = store.Arrange([Key("free"), Key("h1"), Key("w1"), Key("w2")]);
+        var items = GroupStore.Arrange([Key("free"), Key("h1"), Key("w1"), Key("w2")], store.Load());
 
         var labels = items.Select(i => i switch
         {

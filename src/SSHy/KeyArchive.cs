@@ -39,6 +39,8 @@ public static class KeyArchive
     static readonly HashSet<string> Reserved = new(StringComparer.OrdinalIgnoreCase)
         { "config", "authorized_keys", "authorized_keys2", "known_hosts", "known_hosts.old", "rc", "environment" };
 
+    static string KeyName(string file) => file.EndsWith(".pub") ? file[..^4] : file;
+
     static string Read(ZipArchiveEntry entry)
     {
         using var reader = new StreamReader(entry.Open());
@@ -53,7 +55,7 @@ public static class KeyArchive
         // Flat, plain file names only: blocks "../x", "sub/x" and absolute paths.
         if (!KeyService.IsValidName(name) || entry.Length > MaxEntryBytes)
             return false;
-        var keyName = name.EndsWith(".pub") ? name[..^4] : name;
+        var keyName = KeyName(name);
         if (Reserved.Contains(keyName) || !byName.TryGetValue(keyName + ".pub", out var pub)
             || KeyService.Parse(pub.FullName, Read(pub)) is null)
             return false;
@@ -100,7 +102,7 @@ public static class KeyArchive
             imported.Add(entry.FullName);
         }
 
-        var importedKeys = imported.Select(f => f.EndsWith(".pub") ? f[..^4] : f).ToHashSet();
+        var importedKeys = imported.Select(KeyName).ToHashSet();
         foreach (var (key, group) in groups.Keys)
         {
             if (!importedKeys.Contains(key) || store.Get(key).Length > 0)

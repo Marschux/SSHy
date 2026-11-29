@@ -117,8 +117,6 @@ public class GroupStore(string path)
 
     // Flat list for the UI: header, its keys, next header ... Ungrouped last.
     // Without any groups in use the headers are left out.
-    public List<object> Arrange(List<SshKey> keys) => Arrange(keys, Load());
-
     public static List<object> Arrange(List<SshKey> keys, GroupData data)
     {
         var colors = data.Groups.ToDictionary(g => g.Name, g => g.Color);

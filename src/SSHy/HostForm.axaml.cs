@@ -6,7 +6,7 @@ public partial class HostForm : UserControl
 {
     public HostForm() => InitializeComponent();
 
-    public bool IsEmpty => string.IsNullOrWhiteSpace(AliasBox.Text) && string.IsNullOrWhiteSpace(HostNameBox.Text)
+    bool IsEmpty => string.IsNullOrWhiteSpace(AliasBox.Text) && string.IsNullOrWhiteSpace(HostNameBox.Text)
         && string.IsNullOrWhiteSpace(UserBox.Text) && string.IsNullOrWhiteSpace(PortBox.Text);
 
     public void Clear() => AliasBox.Text = HostNameBox.Text = UserBox.Text = PortBox.Text = "";
