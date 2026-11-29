@@ -11,10 +11,6 @@ public partial class NewKeyPage : Page
     {
         InitializeComponent();
         CommentBox.Text = $"{Environment.UserName}@{Environment.MachineName}";
-        var options = GroupOption.List(GroupStore.Default);
-        GroupBox.ItemsSource = options;
-        GroupBox.SelectedIndex = 0;
-        NoGroupsHint.IsVisible = options.Count == 1;
     }
 
     void PassChanged(object? sender, TextChangedEventArgs e) =>
@@ -36,7 +32,7 @@ public partial class NewKeyPage : Page
 
         var type = TypeBox.SelectedIndex == 1 ? "rsa" : "ed25519";
         var comment = CommentBox.Text ?? "";
-        var group = (GroupBox.SelectedItem as GroupOption)?.Name ?? "";
+        var group = Group.Selected;
         // Checked before the key exists, so a bad host entry never leaves a half-done result.
         var host = Host.Read(SshConfig.DefaultPath, out var hostError);
         if (hostError is not null)

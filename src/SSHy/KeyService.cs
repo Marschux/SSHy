@@ -74,13 +74,18 @@ public static class KeyService
     public static bool IsValidName(string name) =>
         Regex.IsMatch(name, @"^[A-Za-z0-9._-]+$") && name != "." && name != "..";
 
+    static void CheckName(string name)
+    {
+        if (!IsValidName(name))
+            throw new ArgumentException("Name may only contain letters, digits, dot, underscore and dash.");
+    }
+
     // type: "ed25519" or "rsa". Throws with ssh-keygen's message on failure.
     // ponytail: passphrase goes to ssh-keygen via -N, so it is briefly visible in the local process list.
     // Upgrade path if that matters: generate unencrypted into a private temp dir, then encrypt via a pty.
     public static string Create(string dir, string name, string type, string comment, string passphrase)
     {
-        if (!IsValidName(name))
-            throw new ArgumentException("Name may only contain letters, digits, dot, underscore and dash.");
+        CheckName(name);
         var path = Path.Combine(dir, name);
         if (File.Exists(path) || File.Exists(path + ".pub"))
             throw new IOException($"A key named \"{name}\" already exists.");
@@ -112,8 +117,7 @@ public static class KeyService
     // Also updates IdentityFile lines in <dir>/config. Returns how many config lines changed.
     public static int Rename(SshKey key, string newName)
     {
-        if (!IsValidName(newName))
-            throw new ArgumentException("Name may only contain letters, digits, dot, underscore and dash.");
+        CheckName(newName);
         var dir = Path.GetDirectoryName(key.PublicPath)!;
         var newPrivate = Path.Combine(dir, newName);
         if (File.Exists(newPrivate) || File.Exists(newPrivate + ".pub"))

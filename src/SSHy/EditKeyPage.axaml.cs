@@ -30,11 +30,7 @@ public partial class EditKeyPage : Page
         FingerprintText.Text = key.Fingerprint;
         NameBox.Text = key.Name;
         CommentBox.Text = key.Comment;
-        var options = GroupOption.List(GroupStore.Default);
-        var current = GroupStore.Default.Get(key.Name);
-        GroupBox.ItemsSource = options;
-        GroupBox.SelectedItem = options.FirstOrDefault(o => o.Name == current) ?? options[0];
-        NoGroupsHint.IsVisible = options.Count == 1;
+        Group.Selected = GroupStore.Default.Get(key.Name);
         CurrentPassPanel.IsVisible = encrypted;
         ChangePassPanel.IsVisible = key.HasPrivate;
         HostExpander.IsVisible = key.HasPrivate;
@@ -89,7 +85,7 @@ public partial class EditKeyPage : Page
     async void Save(object? sender, RoutedEventArgs e)
     {
         var name = NameBox.Text?.Trim() ?? "";
-        var group = (GroupBox.SelectedItem as GroupOption)?.Name ?? "";
+        var group = Group.Selected;
         var comment = CommentBox.Text ?? "";
         var current = CurrentPassBox.Text ?? "";
         var changePass = ChangePassCheck.IsChecked == true;

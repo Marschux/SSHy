@@ -14,9 +14,8 @@ public record HostEntry(string Alias, string HostName, string User, int? Port);
 // An IdentityFile line: where it is, which key it names, and its exact text.
 public record ConfigRef(int Line, string KeyName, string Text);
 
-public class ConfigBlock(int line, string[] hosts, bool appliesToAll)
+public class ConfigBlock(string[] hosts, bool appliesToAll)
 {
-    public int Line => line;
     public string[] Hosts => hosts;
     public bool AppliesToAll => appliesToAll; // "Host *" or "Match all"
     public bool IdentitiesOnly { get; set; }
@@ -56,7 +55,7 @@ public static class SshConfig
     // ponytail: Include directives are not followed.
     public static List<ConfigBlock> Blocks(string configPath)
     {
-        var current = new ConfigBlock(-1, [], false);
+        var current = new ConfigBlock([], false);
         var blocks = new List<ConfigBlock> { current };
         if (!File.Exists(configPath))
             return blocks;
@@ -77,12 +76,12 @@ public static class SshConfig
             if (keyword.Equals("Host", StringComparison.OrdinalIgnoreCase))
             {
                 var patterns = value.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
-                current = new ConfigBlock(i, patterns.Where(h => h.IndexOfAny(['*', '?', '!']) < 0).ToArray(), patterns.Contains("*"));
+                current = new ConfigBlock(patterns.Where(h => h.IndexOfAny(['*', '?', '!']) < 0).ToArray(), patterns.Contains("*"));
                 blocks.Add(current);
             }
             else if (keyword.Equals("Match", StringComparison.OrdinalIgnoreCase))
             {
-                current = new ConfigBlock(i, [], value.Equals("all", StringComparison.OrdinalIgnoreCase));
+                current = new ConfigBlock([], value.Equals("all", StringComparison.OrdinalIgnoreCase));
                 blocks.Add(current);
             }
             else if (keyword.Equals("IdentitiesOnly", StringComparison.OrdinalIgnoreCase))

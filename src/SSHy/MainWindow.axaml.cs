@@ -123,10 +123,11 @@ public partial class MainWindow : Window
         var data = GroupStore.Default.Load();
         var brushes = data.Groups.ToDictionary(g => g.Name, g => g.Brush);
         var shown = _keys
-            .Select(k => k with { GroupBrush = brushes.GetValueOrDefault(data.Keys.GetValueOrDefault(k.Name, "")) })
-            .Where(k => k.Matches(query, data.Keys.GetValueOrDefault(k.Name, "")))
+            .Select(k => (Key: k, Group: data.Keys.GetValueOrDefault(k.Name, "")))
+            .Where(x => x.Key.Matches(query, x.Group))
+            .Select(x => x.Key with { GroupBrush = brushes.GetValueOrDefault(x.Group) })
             .ToList();
-        KeyList.ItemsSource = GroupStore.Default.Arrange(shown);
+        KeyList.ItemsSource = GroupStore.Arrange(shown, data);
 
         SubTitle.Text = $"{KeyService.SshDir}  ·  {_keys.Count} {(_keys.Count == 1 ? "key" : "keys")}";
         EmptyHint.IsVisible = _keys.Count == 0;
