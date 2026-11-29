@@ -232,16 +232,12 @@ public partial class MainWindow : Window
         {
             _openingEdit = false;
         }
+        // Saving stays on the page, so the list is reloaded whenever it closes.
         var dialog = new EditKeyPage(key, encrypted);
-        if (!await Open(dialog))
-            return;
+        await Open(dialog);
         Reload();
         if (dialog.Deleted)
             ShowStatus($"Deleted {key.Name}.");
-        if (dialog.ConfigUpdates > 0)
-            ShowStatus($"Updated {dialog.ConfigUpdates} IdentityFile entries in {ConfigPath}.");
-        if (dialog.AddedHost is { } alias)
-            ShowStatus($"Added host {alias} to {ConfigPath}. Connect with: ssh {alias}");
     }
 
     async void CopyPublicKey(object? sender, RoutedEventArgs e)

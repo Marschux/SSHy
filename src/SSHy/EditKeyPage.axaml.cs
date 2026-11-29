@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -8,13 +9,10 @@ namespace SSHy;
 
 public partial class EditKeyPage : Page
 {
-    readonly SshKey _key;
-    readonly bool _encrypted;
+    SshKey _key;
+    bool _encrypted;
 
     public bool Deleted { get; private set; }
-
-    public int ConfigUpdates { get; private set; }
-    public string? AddedHost { get; private set; }
 
     public EditKeyPage() : this(null!, false) { } // designer only
 
@@ -53,13 +51,14 @@ public partial class EditKeyPage : Page
     async void Test(object? sender, RoutedEventArgs e)
     {
         TestButton.IsEnabled = false;
-        TestText.Text = $"Testing on {string.Join(", ", _key.Hosts)}…";
-        TestText.IsVisible = true;
+        ErrorText.IsVisible = false;
+        InfoText.Text = $"Testing on {string.Join(", ", _key.Hosts)}…";
+        InfoText.IsVisible = true;
         var results = await Task.WhenAll(_key.Hosts.Select(h => SshConfig.Test(h, _key.PrivatePath)));
         var text = string.Join("\n", results.Select(r => r.Ok ? $"{r.Host}: {r.Message}" : $"{r.Host}: failed ({r.Message})"));
         if (results.Any(r => !r.Ok) && _encrypted)
             text += "\nThe key has a passphrase: load it into ssh-agent (ssh-add) so the test can use it.";
-        TestText.Text = text;
+        InfoText.Text = text;
         TestButton.IsEnabled = true;
     }
 
@@ -108,6 +107,8 @@ public partial class EditKeyPage : Page
         }
 
         IsEnabled = false;
+        ErrorText.IsVisible = false;
+        var configUpdates = 0;
         try
         {
             await Task.Run(() =>
@@ -130,28 +131,47 @@ public partial class EditKeyPage : Page
                 }
                 if (name != _key.Name)
                 {
-                    ConfigUpdates = KeyService.Rename(_key, name);
+                    configUpdates = KeyService.Rename(_key, name);
                     GroupStore.Default.Rename(_key.Name, name);
-                    History.Default.Add($"Renamed {_key.Name} to {name}" + (ConfigUpdates > 0 ? $", updated {ConfigUpdates} config entries" : ""));
+                    History.Default.Add($"Renamed {_key.Name} to {name}" + (configUpdates > 0 ? $", updated {configUpdates} config entries" : ""));
                 }
                 if (host is not null)
                 {
                     SshConfig.AddHost(SshConfig.DefaultPath, host, name);
                     History.Default.Add($"Added host {host.Alias} for {name} to ssh config");
                 }
+                // Re-read, so further saves compare against what is on disk now.
+                var hosts = SshConfig.HostsByKey(SshConfig.DefaultPath);
+                _key = KeyService.Scan(KeyService.SshDir).First(k => k.Name == name) with { Hosts = hosts.GetValueOrDefault(name) ?? [] };
             });
-            AddedHost = host?.Alias;
-            Close(true);
+
+            if (changePass)
+                _encrypted = newPass.Length > 0;
+            CurrentPassBox.Text = NewPassBox.Text = NewPass2Box.Text = "";
+            ChangePassCheck.IsChecked = false;
+            CurrentPassPanel.IsVisible = _encrypted;
+            Host.Clear();
+            HostExpander.IsExpanded = false;
+            TestButton.IsVisible = _key.CanTest;
+
+            var info = "Saved.";
+            if (configUpdates > 0)
+                info += $" Updated {configUpdates} IdentityFile entries in {SshConfig.DefaultPath}.";
+            if (host is not null)
+                info += $" Added host {host.Alias}. Connect with: ssh {host.Alias}";
+            InfoText.Text = info;
+            InfoText.IsVisible = true;
         }
         catch (Exception ex)
         {
             ShowError(ex.Message);
-            IsEnabled = true;
         }
+        IsEnabled = true;
     }
 
     void ShowError(string message)
     {
+        InfoText.IsVisible = false;
         ErrorText.Text = message;
         ErrorText.IsVisible = true;
     }

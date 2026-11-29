@@ -59,7 +59,7 @@
         <local:HostForm x:Name="Host"/>
       </Expander>
 
-      <TextBlock x:Name="TestText" TextWrapping="Wrap" IsVisible="False"/>
+      <TextBlock x:Name="InfoText" TextWrapping="Wrap" IsVisible="False"/>
       <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="{DynamicResource SystemFillColorCriticalBrush}" IsVisible="False"/>
 
       <Grid ColumnDefinitions="Auto,*,Auto">
@@ -69,7 +69,7 @@
           <Button Content="Delete" Classes="subtle danger" Click="Delete"/>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-          <Button Content="Cancel" Click="Cancel"/>
+          <Button Content="Close" Click="Cancel"/>
           <Button Content="Save" Classes="accent" IsDefault="True" Click="Save"/>
         </StackPanel>
       </Grid>

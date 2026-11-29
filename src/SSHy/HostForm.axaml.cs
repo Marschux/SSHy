@@ -9,6 +9,8 @@ public partial class HostForm : UserControl
     public bool IsEmpty => string.IsNullOrWhiteSpace(AliasBox.Text) && string.IsNullOrWhiteSpace(HostNameBox.Text)
         && string.IsNullOrWhiteSpace(UserBox.Text) && string.IsNullOrWhiteSpace(PortBox.Text);
 
+    public void Clear() => AliasBox.Text = HostNameBox.Text = UserBox.Text = PortBox.Text = "";
+
     // Null when nothing was entered. Error is set when the input cannot become a Host block.
     public HostEntry? Read(string configPath, out string? error)
     {
