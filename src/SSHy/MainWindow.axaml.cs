@@ -33,7 +33,7 @@ public partial class MainWindow : Window
             PageHost.Children.Remove(below);
         _pages.Push(page);
         PageHost.Children.Add(page);
-        TopBar.IsEnabled = MainContent.IsEnabled = false;
+        ShowPages(true);
         try
         {
             return await page.Result;
@@ -45,8 +45,37 @@ public partial class MainWindow : Window
             if (_pages.TryPeek(out var top))
                 PageHost.Children.Add(top);
             else
-                TopBar.IsEnabled = MainContent.IsEnabled = true;
+                ShowPages(false);
         }
+    }
+
+    void ShowPages(bool open)
+    {
+        MainContent.IsEnabled = Actions.IsVisible = !open;
+        BackButton.IsVisible = open;
+    }
+
+    // Back = Cancel of the top page: button, Esc, or the mouse back button.
+    void Back(object? sender, RoutedEventArgs e) => GoBack();
+
+    void GoBack()
+    {
+        if (_pages.TryPeek(out var top))
+            top.Back();
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Key == Key.Escape && !e.Handled)
+            GoBack();
+    }
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        if (e.GetCurrentPoint(this).Properties.IsXButton1Pressed)
+            GoBack();
     }
 
     List<SshKey> _keys = [];
