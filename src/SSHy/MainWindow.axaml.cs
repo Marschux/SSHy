@@ -29,6 +29,16 @@ public partial class MainWindow : Window
             Reload();
     }
 
+    async void EditKey(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: SshKey key })
+            return;
+
+        var encrypted = await Task.Run(() => KeyService.IsEncrypted(key));
+        if (await new EditKeyWindow(key, encrypted).ShowDialog<bool>(this))
+            Reload();
+    }
+
     async void CopyPublicKey(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: SshKey key } button || Clipboard is null)

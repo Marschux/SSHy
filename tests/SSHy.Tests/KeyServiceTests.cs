@@ -72,25 +72,55 @@ public class KeyServiceTests
             const string pass = "p@ss word \"quoted\" \\end";
             var path = KeyService.Create(dir, "locked", "ed25519", "", pass);
 
-            Assert.Equal(0, Keygen("-y", "-P", pass, "-f", path));
-            Assert.NotEqual(0, Keygen("-y", "-P", "wrong", "-f", path));
+            Assert.Equal(0, KeyService.TryKeygen("-y", "-P", pass, "-f", path).Exit);
+            Assert.NotEqual(0, KeyService.TryKeygen("-y", "-P", "wrong", "-f", path).Exit);
         }
         finally { Directory.Delete(dir, true); }
     }
 
-    static int Keygen(params string[] args)
+    [Fact]
+    public void Edit_comment_passphrase_rename_delete()
     {
-        var psi = new System.Diagnostics.ProcessStartInfo(KeyService.KeygenPath, args)
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
         {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            RedirectStandardInput = true,
-        };
-        using var p = System.Diagnostics.Process.Start(psi)!;
-        p.StandardInput.Close();
-        p.StandardOutput.ReadToEnd();
-        p.WaitForExit();
-        return p.ExitCode;
+            KeyService.Create(dir, "k", "ed25519", "old", "");
+            var key = KeyService.Scan(dir)[0];
+            Assert.False(KeyService.IsEncrypted(key));
+
+            KeyService.SetComment(key, "new comment", "");
+            KeyService.ChangePassphrase(key, "", "secret");
+            key = KeyService.Scan(dir)[0];
+            Assert.Equal("new comment", key.Comment);
+            Assert.True(KeyService.IsEncrypted(key));
+            Assert.Throws<InvalidOperationException>(() => KeyService.SetComment(key, "x", "wrong"));
+            KeyService.SetComment(key, "with pass", "secret");
+
+            KeyService.Rename(key, "k2");
+            key = Assert.Single(KeyService.Scan(dir));
+            Assert.Equal("k2", key.Name);
+            Assert.Equal("with pass", key.Comment);
+            Assert.True(key.HasPrivate);
+
+            KeyService.Delete(key);
+            Assert.Empty(Directory.GetFiles(dir));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void SetComment_without_private_rewrites_pub()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "only.pub"), Ed25519);
+            KeyService.SetComment(KeyService.Scan(dir)[0], "changed", "");
+            var key = KeyService.Scan(dir)[0];
+            Assert.Equal("changed", key.Comment);
+            Assert.Equal("SHA256:ezOrMj0AtORKlvI4RCF80/aKUbsBFk+rWerDlf7wz/U", key.Fingerprint);
+        }
+        finally { Directory.Delete(dir, true); }
     }
 
     [Theory]

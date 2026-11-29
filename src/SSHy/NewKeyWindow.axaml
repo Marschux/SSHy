@@ -8,7 +8,7 @@
 
     <StackPanel Spacing="4">
       <TextBlock Text="Name"/>
-      <TextBox x:Name="NameBox" Watermark="id_ed25519_myserver"/>
+      <TextBox x:Name="NameBox" PlaceholderText="id_ed25519_myserver"/>
     </StackPanel>
 
     <StackPanel Spacing="4">
@@ -27,7 +27,7 @@
     <StackPanel Spacing="4">
       <TextBlock Text="Passphrase (optional)"/>
       <TextBox x:Name="PassBox" PasswordChar="•" TextChanged="PassChanged"/>
-      <TextBox x:Name="Pass2Box" PasswordChar="•" Watermark="Repeat passphrase"/>
+      <TextBox x:Name="Pass2Box" PasswordChar="•" PlaceholderText="Repeat passphrase"/>
       <TextBlock x:Name="NoPassHint" TextWrapping="Wrap" FontSize="12" Foreground="Orange"
                  Text="Without a passphrase, anyone who gets this file can use the key."/>
     </StackPanel>

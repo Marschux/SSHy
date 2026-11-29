@@ -10,6 +10,7 @@ namespace SSHy;
 
 public record SshKey(string Name, string PublicPath, bool HasPrivate, string Type, string Fingerprint, string Comment)
 {
+    public string PrivatePath => PublicPath[..^4];
     public string Details => $"{Type}  ·  {Fingerprint}";
     public bool MissingPrivate => !HasPrivate;
 }
@@ -73,28 +74,74 @@ public static class KeyService
             throw new IOException($"A key named \"{name}\" already exists.");
 
         Directory.CreateDirectory(dir);
-        var psi = new ProcessStartInfo(KeygenPath)
+        string[] args = ["-q", "-t", type, "-f", path, "-C", comment, "-N", passphrase];
+        Keygen(type == "rsa" ? [.. args, "-b", "4096"] : args);
+        return path;
+    }
+
+    public static bool IsEncrypted(SshKey key) =>
+        key.HasPrivate && TryKeygen("-y", "-P", "", "-f", key.PrivatePath).Exit != 0;
+
+    public static void SetComment(SshKey key, string comment, string passphrase)
+    {
+        if (key.HasPrivate)
+        {
+            Keygen("-c", "-C", comment, "-P", passphrase, "-f", key.PrivatePath);
+            return;
+        }
+        // No private key: only the .pub line can change.
+        var parts = File.ReadAllText(key.PublicPath).Trim().Split((char[]?)null, 3, StringSplitOptions.RemoveEmptyEntries);
+        File.WriteAllText(key.PublicPath, $"{parts[0]} {parts[1]} {comment}".TrimEnd() + "\n");
+    }
+
+    public static void ChangePassphrase(SshKey key, string oldPassphrase, string newPassphrase) =>
+        Keygen("-p", "-P", oldPassphrase, "-N", newPassphrase, "-f", key.PrivatePath);
+
+    // Returns the new public key path.
+    public static string Rename(SshKey key, string newName)
+    {
+        if (!IsValidName(newName))
+            throw new ArgumentException("Name may only contain letters, digits, dot, underscore and dash.");
+        var dir = Path.GetDirectoryName(key.PublicPath)!;
+        var newPrivate = Path.Combine(dir, newName);
+        if (File.Exists(newPrivate) || File.Exists(newPrivate + ".pub"))
+            throw new IOException($"A key named \"{newName}\" already exists.");
+
+        if (key.HasPrivate)
+            File.Move(key.PrivatePath, newPrivate);
+        File.Move(key.PublicPath, newPrivate + ".pub");
+        return newPrivate + ".pub";
+    }
+
+    public static void Delete(SshKey key)
+    {
+        File.Delete(key.PrivatePath);
+        File.Delete(key.PublicPath);
+    }
+
+    static void Keygen(params string[] args)
+    {
+        var (exit, error) = TryKeygen(args);
+        if (exit != 0)
+            throw new InvalidOperationException(error.Length > 0 ? error : $"ssh-keygen failed ({exit}).");
+    }
+
+    public static (int Exit, string Error) TryKeygen(params string[] args)
+    {
+        var psi = new ProcessStartInfo(KeygenPath, args)
         {
             RedirectStandardError = true,
             RedirectStandardOutput = true,
             RedirectStandardInput = true,
             CreateNoWindow = true,
         };
-        foreach (var arg in new[] { "-q", "-t", type, "-f", path, "-C", comment, "-N", passphrase })
-            psi.ArgumentList.Add(arg);
-        if (type == "rsa")
-        {
-            psi.ArgumentList.Add("-b");
-            psi.ArgumentList.Add("4096");
-        }
-
         using var p = Process.Start(psi)!;
         p.StandardInput.Close();
+        var stdout = p.StandardOutput.ReadToEndAsync();
         var error = p.StandardError.ReadToEnd();
+        stdout.Wait();
         p.WaitForExit();
-        if (p.ExitCode != 0)
-            throw new InvalidOperationException(error.Trim());
-        return path;
+        return (p.ExitCode, error.Trim());
     }
 
     static string ShortType(string type) => type switch
