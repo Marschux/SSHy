@@ -22,7 +22,7 @@ public class History(string path)
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
-    // Newest first. ponytail: reads the whole file, cap or rotate it if it ever gets large.
+    // Newest first. Reads the whole file, cap or rotate it if it ever gets large.
     public List<string> Entries() => File.Exists(path)
         ? File.ReadAllLines(path).Where(l => l.Length > 0).Reverse().Select(l => l.Replace("\t", "   ")).ToList()
         : [];

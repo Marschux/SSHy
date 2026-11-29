@@ -52,7 +52,7 @@ public static class SshConfig
 
     // The config split into sections: the part before the first Host, then one per Host/Match line.
     // Only IdentityFiles inside the ssh dir are listed. Line numbers are 0-based.
-    // ponytail: Include directives are not followed.
+    // Include directives are not followed.
     public static List<ConfigBlock> Blocks(string configPath)
     {
         var current = new ConfigBlock([], false);

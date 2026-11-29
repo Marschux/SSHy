@@ -6,9 +6,7 @@
 #   chmod +x scripts/hooks/pre-push
 #   git config core.hooksPath scripts/hooks
 #
-# ponytail: Stichpunkte = rohe Commit-Subjects, keine KI-Zusammenfassung.
-# Upgrade-Pfad falls gewuenscht: Hook durch Skill-Aufruf ersetzen, der die
-# Commits inhaltlich verdichtet statt nur aufzulisten.
+# Stichpunkte sind die rohen Commit-Subjects, ohne Zusammenfassung.
 
 # Nur wenn der ausgecheckte Branch selbst gepusht wird. Ein Tag-Push wuerde sonst
 # einen Changelog-Commit hinterlassen, der nirgends hingeht.

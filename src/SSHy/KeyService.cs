@@ -36,7 +36,7 @@ public static class KeyService
         ? Path.Combine(Environment.SystemDirectory, "OpenSSH", "ssh-keygen.exe")
         : "ssh-keygen";
 
-    // ponytail: only keys with a .pub file are listed; private keys without .pub are skipped.
+    // Only keys with a .pub file are listed; the audit finds private keys without one.
     public static List<SshKey> Scan(string dir)
     {
         if (!Directory.Exists(dir))
@@ -81,7 +81,7 @@ public static class KeyService
     }
 
     // type: "ed25519" or "rsa". Throws with ssh-keygen's message on failure.
-    // ponytail: passphrase goes to ssh-keygen via -N, so it is briefly visible in the local process list.
+    // The passphrase goes to ssh-keygen via -N, so it is briefly visible in the local process list.
     // Upgrade path if that matters: generate unencrypted into a private temp dir, then encrypt via a pty.
     public static string Create(string dir, string name, string type, string comment, string passphrase)
     {
