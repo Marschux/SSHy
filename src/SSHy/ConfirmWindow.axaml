@@ -1,0 +1,13 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SSHy.ConfirmWindow"
+        Title="Delete key" Width="400" SizeToContent="Height"
+        CanResize="False" WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="24" Spacing="16">
+    <TextBlock x:Name="MessageText" TextWrapping="Wrap"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="Keep" IsCancel="True" Click="No"/>
+      <Button Content="Delete for good" Background="IndianRed" Foreground="White" Click="Yes"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

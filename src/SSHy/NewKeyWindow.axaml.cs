@@ -11,6 +11,7 @@ public partial class NewKeyWindow : Window
     {
         InitializeComponent();
         CommentBox.Text = $"{Environment.UserName}@{Environment.MachineName}";
+        GroupBox.ItemsSource = GroupStore.Default.AllGroups();
     }
 
     void PassChanged(object? sender, TextChangedEventArgs e) =>
@@ -30,10 +31,15 @@ public partial class NewKeyWindow : Window
 
         var type = TypeBox.SelectedIndex == 1 ? "rsa" : "ed25519";
         var comment = CommentBox.Text ?? "";
+        var group = GroupBox.Text ?? "";
         IsEnabled = false;
         try
         {
-            await Task.Run(() => KeyService.Create(KeyService.SshDir, name, type, comment, pass));
+            await Task.Run(() =>
+            {
+                KeyService.Create(KeyService.SshDir, name, type, comment, pass);
+                GroupStore.Default.Set(name, group);
+            });
             Close(true);
         }
         catch (Exception ex)

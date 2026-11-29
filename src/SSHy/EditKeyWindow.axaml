@@ -12,6 +12,12 @@
     </StackPanel>
 
     <StackPanel Spacing="4">
+      <TextBlock Text="Group"/>
+      <AutoCompleteBox x:Name="GroupBox" MinimumPrefixLength="0" FilterMode="Contains"
+                       PlaceholderText="No group"/>
+    </StackPanel>
+
+    <StackPanel Spacing="4">
       <TextBlock Text="Comment"/>
       <TextBox x:Name="CommentBox"/>
     </StackPanel>
@@ -33,23 +39,9 @@
 
     <TextBlock x:Name="ErrorText" TextWrapping="Wrap" Foreground="IndianRed" IsVisible="False"/>
 
-    <Grid x:Name="Buttons" ColumnDefinitions="Auto,*,Auto">
-      <Button Content="Delete" Foreground="IndianRed" Click="AskDelete"/>
-      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-        <Button Content="Cancel" Click="Cancel"/>
-        <Button Content="Save" Classes="accent" IsDefault="True" Click="Save"/>
-      </StackPanel>
-    </Grid>
-
-    <Border x:Name="DeleteConfirm" IsVisible="False" Padding="12" CornerRadius="6"
-            BorderBrush="IndianRed" BorderThickness="1">
-      <StackPanel Spacing="10">
-        <TextBlock x:Name="DeleteText" TextWrapping="Wrap"/>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-          <Button Content="Keep" Click="CancelDelete"/>
-          <Button Content="Delete for good" Background="IndianRed" Foreground="White" Click="ConfirmDelete"/>
-        </StackPanel>
-      </StackPanel>
-    </Border>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Content="Cancel" Click="Cancel"/>
+      <Button Content="Save" Classes="accent" IsDefault="True" Click="Save"/>
+    </StackPanel>
   </StackPanel>
 </Window>

@@ -20,11 +20,10 @@ public partial class EditKeyWindow : Window
 
         NameBox.Text = key.Name;
         CommentBox.Text = key.Comment;
+        GroupBox.ItemsSource = GroupStore.Default.AllGroups();
+        GroupBox.Text = GroupStore.Default.Get(key.Name);
         CurrentPassPanel.IsVisible = encrypted;
         ChangePassPanel.IsVisible = key.HasPrivate;
-        DeleteText.Text = key.HasPrivate
-            ? $"Delete {key.Name} and {key.Name}.pub? This cannot be undone."
-            : $"Delete {key.Name}.pub? This cannot be undone.";
     }
 
     void ChangePassToggled(object? sender, RoutedEventArgs e) =>
@@ -38,6 +37,7 @@ public partial class EditKeyWindow : Window
     async void Save(object? sender, RoutedEventArgs e)
     {
         var name = NameBox.Text?.Trim() ?? "";
+        var group = GroupBox.Text ?? "";
         var comment = CommentBox.Text ?? "";
         var current = CurrentPassBox.Text ?? "";
         var changePass = ChangePassCheck.IsChecked == true;
@@ -48,38 +48,23 @@ public partial class EditKeyWindow : Window
             return;
         }
 
-        await Run(() =>
-        {
-            // Order: content first, rename last, so a failed step leaves the key under its old name.
-            if (comment != _key.Comment)
-                KeyService.SetComment(_key, comment, current);
-            if (changePass)
-                KeyService.ChangePassphrase(_key, current, newPass);
-            if (name != _key.Name)
-                KeyService.Rename(_key, name);
-        });
-    }
-
-    void AskDelete(object? sender, RoutedEventArgs e)
-    {
-        Buttons.IsVisible = false;
-        DeleteConfirm.IsVisible = true;
-    }
-
-    void CancelDelete(object? sender, RoutedEventArgs e)
-    {
-        DeleteConfirm.IsVisible = false;
-        Buttons.IsVisible = true;
-    }
-
-    async void ConfirmDelete(object? sender, RoutedEventArgs e) => await Run(() => KeyService.Delete(_key));
-
-    async Task Run(Action action)
-    {
         IsEnabled = false;
         try
         {
-            await Task.Run(action);
+            await Task.Run(() =>
+            {
+                // Order: content first, rename last, so a failed step leaves the key under its old name.
+                if (comment != _key.Comment)
+                    KeyService.SetComment(_key, comment, current);
+                if (changePass)
+                    KeyService.ChangePassphrase(_key, current, newPass);
+                GroupStore.Default.Set(_key.Name, group);
+                if (name != _key.Name)
+                {
+                    KeyService.Rename(_key, name);
+                    GroupStore.Default.Rename(_key.Name, name);
+                }
+            });
             Close(true);
         }
         catch (Exception ex)

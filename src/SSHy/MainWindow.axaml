@@ -15,31 +15,35 @@
     <TextBlock x:Name="EmptyHint" IsVisible="False" Opacity="0.6"
                Text="No keys found." HorizontalAlignment="Center" VerticalAlignment="Center"/>
 
-    <ListBox x:Name="KeyList">
-      <ListBox.Styles>
-        <Style Selector="ListBoxItem">
-          <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-        </Style>
-      </ListBox.Styles>
-      <ListBox.ItemTemplate>
-        <DataTemplate x:DataType="local:SshKey">
-          <Grid ColumnDefinitions="*,Auto" Margin="4,6">
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <Button Content="Edit" Click="EditKey"/>
-            <Button Content="Copy public key" Click="CopyPublicKey"/>
-          </StackPanel>
-          <StackPanel Spacing="2">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15"/>
-              <TextBlock Text="no private key" Foreground="Orange" FontSize="12"
-                         VerticalAlignment="Center" IsVisible="{Binding MissingPrivate}"/>
-            </StackPanel>
-            <TextBlock Text="{Binding Details}" FontFamily="Consolas,monospace" FontSize="12" Opacity="0.7"/>
-            <TextBlock Text="{Binding Comment}" FontSize="12" Opacity="0.7"/>
-          </StackPanel>
-          </Grid>
-        </DataTemplate>
-      </ListBox.ItemTemplate>
-    </ListBox>
+    <ScrollViewer x:Name="KeyScroll">
+      <ItemsControl x:Name="KeyList">
+        <ItemsControl.DataTemplates>
+          <DataTemplate x:DataType="local:GroupHeader">
+            <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Opacity="0.55"
+                       Margin="4,18,0,4"/>
+          </DataTemplate>
+          <DataTemplate x:DataType="local:SshKey">
+            <Border Padding="16,10" Margin="0,2" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15"/>
+                    <TextBlock Text="no private key" Foreground="Orange" FontSize="12"
+                               VerticalAlignment="Center" IsVisible="{Binding MissingPrivate}"/>
+                  </StackPanel>
+                  <TextBlock Text="{Binding Details}" FontFamily="Consolas,monospace" FontSize="12" Opacity="0.7"/>
+                  <TextBlock Text="{Binding Comment}" FontSize="12" Opacity="0.7"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <Button Content="Copy public key" Click="CopyPublicKey"/>
+                  <Button Content="Edit" Click="EditKey"/>
+                  <Button Content="Delete" Foreground="IndianRed" Click="DeleteKey"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.DataTemplates>
+      </ItemsControl>
+    </ScrollViewer>
   </DockPanel>
 </Window>

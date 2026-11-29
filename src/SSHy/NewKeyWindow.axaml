@@ -12,6 +12,12 @@
     </StackPanel>
 
     <StackPanel Spacing="4">
+      <TextBlock Text="Group"/>
+      <AutoCompleteBox x:Name="GroupBox" MinimumPrefixLength="0" FilterMode="Contains"
+                       PlaceholderText="No group"/>
+    </StackPanel>
+
+    <StackPanel Spacing="4">
       <TextBlock Text="Type"/>
       <ComboBox x:Name="TypeBox" SelectedIndex="0" HorizontalAlignment="Stretch">
         <ComboBoxItem Content="ED25519 (recommended)"/>
