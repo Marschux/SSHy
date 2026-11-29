@@ -37,7 +37,7 @@ public partial class MemoryPage : Page
     }
 
     void Show(int i, bool faceUp) =>
-        _cards[i].Content = faceUp ? new KeyGlyph { Fingerprint = _game.Cards[i] } : null;
+        _cards[i].Content = faceUp ? new KeyGlyph { Fingerprint = _game.Cards[i], Width = 60, Height = 60 } : null;
 
     async void Flip(int i)
     {
