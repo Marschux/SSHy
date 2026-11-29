@@ -40,6 +40,8 @@ public static class Audit
         var refs = blocks.SelectMany(b => b.Identities).ToList();
         var used = refs.Select(r => r.KeyName).ToHashSet();
         var findings = new List<Finding>();
+        // One ssh-keygen process per key; in parallel the audit takes about as long as one call.
+        var encrypted = keys.AsParallel().Where(KeyService.IsEncrypted).Select(k => k.Name).ToHashSet();
 
         foreach (var key in keys)
         {
@@ -54,7 +56,7 @@ public static class Audit
                     $"{weak.Reason} Create a new ED25519 key and replace this one on your servers.")
                 { Key = key });
 
-            if (key.HasPrivate && !KeyService.IsEncrypted(key))
+            if (key.HasPrivate && !encrypted.Contains(key.Name))
                 findings.Add(new(Severity.Medium, "No passphrase", key.Name,
                     "Anyone who gets a copy of the file can use the key. Fine for automation, risky for personal keys.",
                     FixKind.Passphrase)
