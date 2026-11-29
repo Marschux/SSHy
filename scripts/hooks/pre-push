@@ -1,0 +1,43 @@
+#!/bin/sh
+# pre-push hook: fasst Commits seit dem letzten Push in CHANGELOG.md zusammen.
+# Installation (im Projekt-Repo):
+#   mkdir -p scripts/hooks
+#   cp <dieses-file> scripts/hooks/pre-push
+#   chmod +x scripts/hooks/pre-push
+#   git config core.hooksPath scripts/hooks
+#
+# ponytail: Stichpunkte = rohe Commit-Subjects, keine KI-Zusammenfassung.
+# Upgrade-Pfad falls gewuenscht: Hook durch Skill-Aufruf ersetzen, der die
+# Commits inhaltlich verdichtet statt nur aufzulisten.
+
+# Nur wenn der ausgecheckte Branch selbst gepusht wird. Ein Tag-Push wuerde sonst
+# einen Changelog-Commit hinterlassen, der nirgends hingeht.
+branch=$(git symbolic-ref -q HEAD) || exit 0
+grep -q "^$branch " || exit 0
+
+upstream="@{u}"
+if ! git rev-parse --verify --quiet "$upstream" >/dev/null; then
+    exit 0  # kein Remote-Tracking-Branch, nichts zum Vergleichen
+fi
+
+commits=$(git log --no-merges --format='- %s' "$upstream"..HEAD | grep -vx -- '- docs: update changelog')
+if [ -z "$commits" ]; then
+    exit 0  # nichts Neues seit dem letzten Push
+fi
+
+changelog="CHANGELOG.md"
+[ -f "$changelog" ] || echo "# Changelog" > "$changelog"
+
+tmp=$(mktemp)
+{
+    head -n 1 "$changelog"
+    echo
+    echo "## $(date '+%Y-%m-%d %H:%M')"
+    echo "$commits"
+    echo
+    tail -n +2 "$changelog"
+} > "$tmp"
+mv "$tmp" "$changelog"
+
+git add "$changelog"
+git commit -m "docs: update changelog" >/dev/null
