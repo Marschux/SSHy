@@ -19,6 +19,8 @@
     <Button DockPanel.Dock="Bottom" Content="Done" HorizontalAlignment="Right" Margin="0,14,0,0"
             IsCancel="True" Click="Done"/>
 
+    <TabControl>
+      <TabItem Header="Checks">
     <ScrollViewer>
       <ItemsControl x:Name="FindingList">
         <ItemsControl.ItemTemplate>
@@ -46,6 +48,23 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </ScrollViewer>
+      </TabItem>
+      <TabItem Header="History">
+        <Panel>
+          <TextBlock x:Name="NoHistory" Classes="secondary" Text="Nothing changed yet. Actions like creating, editing or deleting keys show up here."
+                     TextWrapping="Wrap" IsVisible="False"/>
+          <ScrollViewer>
+            <ItemsControl x:Name="HistoryList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <SelectableTextBlock Text="{Binding}" Margin="0,3" TextWrapping="Wrap"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Panel>
+      </TabItem>
+    </TabControl>
   </DockPanel>
 
   <Window.Styles>

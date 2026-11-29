@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -26,6 +27,8 @@ public partial class AuditWindow : Window
         {
             var findings = await Task.Run(() => Audit.Run(KeyService.SshDir, SshConfig.DefaultPath, DateTime.Now));
             FindingList.ItemsSource = findings;
+            HistoryList.ItemsSource = History.Default.Entries();
+            NoHistory.IsVisible = HistoryList.ItemsSource is List<string> { Count: 0 };
             Summary.Text = findings.Count == 0
                 ? "No issues found in your keys and ssh config."
                 : $"{findings.Count} {(findings.Count == 1 ? "issue" : "issues")}: "
@@ -58,7 +61,10 @@ public partial class AuditWindow : Window
                 await dialog.ShowDialog<bool>(this);
             }
             else
+            {
                 Audit.Fix(finding, SshConfig.DefaultPath);
+                History.Default.Add($"Audit: {finding.FixLabel} ({finding.Title}, {finding.Subject})");
+            }
             Run();
         }
         catch (Exception ex)

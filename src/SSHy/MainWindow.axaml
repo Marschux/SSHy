@@ -78,10 +78,9 @@
                     <Border IsVisible="{Binding MissingPrivate}" Classes="badge">
                       <TextBlock Text="Public key only"/>
                     </Border>
-                    <Border IsVisible="{Binding Unprotected}" Classes="badge"
-                            ToolTip.Tip="Anyone who gets this file can use the key. Set one via Edit.">
-                      <TextBlock Text="No passphrase"/>
-                    </Border>
+                    <TextBlock Text="no passphrase" IsVisible="{Binding Unprotected}" FontSize="12" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                               ToolTip.Tip="Anyone who gets this file can use the key. Set one via Edit."/>
                   </StackPanel>
                   <TextBlock Text="{Binding Summary}" Classes="secondary" TextTrimming="CharacterEllipsis"/>
                   <TextBlock Text="{Binding UsedBy}" IsVisible="{Binding HasHosts}" Classes="secondary" FontSize="12"

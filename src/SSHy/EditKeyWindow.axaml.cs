@@ -71,17 +71,31 @@ public partial class EditKeyWindow : Window
             {
                 // Order: content first, rename last, so a failed step leaves the key under its old name.
                 if (comment != _key.Comment)
+                {
                     KeyService.SetComment(_key, comment, current);
+                    History.Default.Add($"Changed comment of {_key.Name}");
+                }
                 if (changePass)
+                {
                     KeyService.ChangePassphrase(_key, current, newPass);
-                GroupStore.Default.Set(_key.Name, group);
+                    History.Default.Add(newPass.Length == 0 ? $"Removed passphrase of {_key.Name}" : $"Set passphrase of {_key.Name}");
+                }
+                if (group != GroupStore.Default.Get(_key.Name))
+                {
+                    GroupStore.Default.Set(_key.Name, group);
+                    History.Default.Add(group.Length == 0 ? $"Removed {_key.Name} from its group" : $"Moved {_key.Name} to group {group}");
+                }
                 if (name != _key.Name)
                 {
                     ConfigUpdates = KeyService.Rename(_key, name);
                     GroupStore.Default.Rename(_key.Name, name);
+                    History.Default.Add($"Renamed {_key.Name} to {name}" + (ConfigUpdates > 0 ? $", updated {ConfigUpdates} config entries" : ""));
                 }
                 if (host is not null)
+                {
                     SshConfig.AddHost(SshConfig.DefaultPath, host, name);
+                    History.Default.Add($"Added host {host.Alias} for {name} to ssh config");
+                }
             });
             AddedHost = host?.Alias;
             Close(true);

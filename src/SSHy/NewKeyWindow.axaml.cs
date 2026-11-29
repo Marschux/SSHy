@@ -51,9 +51,13 @@ public partial class NewKeyWindow : Window
             await Task.Run(() =>
             {
                 KeyService.Create(KeyService.SshDir, name, type, comment, pass);
+                History.Default.Add($"Created {type.ToUpperInvariant()} key {name}{(pass.Length == 0 ? " without passphrase" : "")}");
                 GroupStore.Default.Set(name, group);
                 if (host is not null)
+                {
                     SshConfig.AddHost(SshConfig.DefaultPath, host, name);
+                    History.Default.Add($"Added host {host.Alias} for {name} to ssh config");
+                }
             });
             AddedHost = host?.Alias;
             Close(true);

@@ -123,6 +123,7 @@ public partial class MainWindow : Window
         {
             await using var stream = await file.OpenWriteAsync();
             var count = KeyArchive.Export(KeyService.SshDir, GroupStore.Default, stream);
+            History.Default.Add($"Exported {count} keys to {file.Name}");
             ShowStatus($"Exported {count} keys to {file.Name}. The archive contains private keys, keep it safe.");
         }
         catch (Exception ex)
@@ -145,6 +146,7 @@ public partial class MainWindow : Window
         {
             await using var stream = await file.OpenReadAsync();
             var result = KeyArchive.Import(stream, KeyService.SshDir, GroupStore.Default);
+            History.Default.Add($"Imported {result.Imported.Count} files from {file.Name}");
             Reload();
             var text = $"Imported {result.Imported.Count} files.";
             if (result.Skipped.Count > 0)
@@ -200,6 +202,7 @@ public partial class MainWindow : Window
         {
             KeyService.Delete(key);
             GroupStore.Default.Remove(key.Name);
+            History.Default.Add($"Deleted key {key.Name}");
         }
         catch (Exception ex)
         {
