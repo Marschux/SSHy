@@ -44,11 +44,9 @@
     <ItemsControl x:Name="StatusList" DockPanel.Dock="Top">
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="local:StatusMessage">
-          <Border Padding="24,10" Background="{Binding Background}">
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13"/>
-              <Button Grid.Column="1" Content="Dismiss" Classes="subtle" MinWidth="0" Click="DismissStatus"/>
-            </Grid>
+          <Border Padding="24,10" Background="{Binding Background}" Cursor="Hand" Tapped="DismissStatus"
+                  ToolTip.Tip="Click to hide">
+            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="13"/>
           </Border>
         </DataTemplate>
       </ItemsControl.ItemTemplate>

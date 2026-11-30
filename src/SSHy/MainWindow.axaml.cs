@@ -190,9 +190,9 @@ public partial class MainWindow : Window
         _status.Remove(message);
     }
 
-    void DismissStatus(object? sender, RoutedEventArgs e)
+    void DismissStatus(object? sender, TappedEventArgs e)
     {
-        if (sender is Button { DataContext: StatusMessage message })
+        if (sender is Control { DataContext: StatusMessage message })
             _status.Remove(message);
     }
 
