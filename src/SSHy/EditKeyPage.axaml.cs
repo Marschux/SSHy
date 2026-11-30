@@ -97,12 +97,19 @@ public partial class EditKeyPage : Page
         TestButton.IsEnabled = true;
     }
 
+    // Key names whose last test failed, for the red mark on the tile. Kept for the session only.
+    public static readonly HashSet<string> FailedTests = [];
+
     // Logs in with only this key on every host that uses it; also used by the Test button on the tile.
     public static async Task<(bool Ok, string Text)> RunTest(SshKey key, bool? encrypted = null)
     {
         var results = await Task.WhenAll(key.Hosts.Select(h => SshConfig.Test(h, key.PrivatePath)));
         var text = string.Join("\n", results.Select(r => r.Ok ? $"{r.Host}: {r.Message}" : $"{r.Host}: failed ({r.Message})"));
         var ok = results.All(r => r.Ok);
+        if (ok)
+            FailedTests.Remove(key.Name);
+        else
+            FailedTests.Add(key.Name);
         if (!ok && (encrypted ?? await Task.Run(() => KeyService.IsEncrypted(key))))
             text += "\nThe key has a passphrase: load it into ssh-agent (ssh-add) so the test can use it.";
         return (ok, text);

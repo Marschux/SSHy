@@ -90,7 +90,7 @@
                 </Border>
               </DataTemplate>
               <DataTemplate x:DataType="local:SshKey">
-                <Border Classes="row" Tapped="RowTapped" Cursor="Hand" Padding="14,12" Margin="0,0,0,4" CornerRadius="8"
+                <Border Classes="row" Classes.failed="{Binding TestFailed}" Tapped="RowTapped" Cursor="Hand" Padding="14,12" Margin="0,0,0,4" CornerRadius="8"
                         BorderThickness="3,0,0,0" BorderBrush="{Binding GroupBrush}">
                   <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                     <local:KeyGlyph Fingerprint="{Binding Fingerprint}" Width="40" Height="40"
@@ -136,6 +136,10 @@
     </Style>
     <Style Selector="Border.row:pointerover">
       <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
+    </Style>
+    <!-- Last Test failed: red tile, also on hover. -->
+    <Style Selector="Border.row.failed">
+      <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}"/>
     </Style>
     <!-- Transparent, not null: the whole row reacts to clicks, not only the text. -->
     <Style Selector="Border.header">

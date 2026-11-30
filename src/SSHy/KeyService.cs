@@ -18,6 +18,7 @@ public record SshKey(string Name, string PublicPath, bool HasPrivate, string Typ
     public IReadOnlyList<string> Hosts { get; init; } = [];
     public bool Unprotected { get; init; }
     public Avalonia.Media.IBrush? GroupBrush { get; init; }
+    public bool TestFailed { get; init; } // the last Test in this session failed
     public bool HasHosts => Hosts.Count > 0;
     public bool CanTest => HasHosts && HasPrivate;
     public string UsedBy => "Used by " + string.Join(", ", Hosts);

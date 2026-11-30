@@ -141,7 +141,7 @@ public partial class MainWindow : Window
         var shown = _keys
             .Select(k => (Key: k, Group: data.Keys.GetValueOrDefault(k.Name, "")))
             .Where(x => x.Key.Matches(query, x.Group))
-            .Select(x => x.Key with { GroupBrush = brushes.GetValueOrDefault(x.Group) })
+            .Select(x => x.Key with { GroupBrush = brushes.GetValueOrDefault(x.Group), TestFailed = EditKeyPage.FailedTests.Contains(x.Key.Name) })
             .ToList();
         // Groups start collapsed and remember their state; a search shows every match.
         KeyList.ItemsSource = GroupStore.Arrange(shown, data, query.Length > 0 ? null : data.Open);
@@ -299,6 +299,7 @@ public partial class MainWindow : Window
         ShowStatus($"Test of {key.Name}:\n{text}", error: !ok);
         button.Content = "Test";
         button.IsEnabled = true;
+        Render(); // red mark on the tile
     }
 
     async void CopyPublicKey(object? sender, RoutedEventArgs e)
