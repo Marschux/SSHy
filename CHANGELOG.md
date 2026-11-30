@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-30 01:03
+- Release v1.2.0
+- Hide a status message by clicking it instead of a Dismiss button
+- Mark a key tile red when its last test failed
+- Stack status messages and hide them after a few seconds
+- Edit a Host block on the edit page, keep the page visible under the confirm dialog
+
+
 ## 2026-11-30 00:34
 - Release v1.1.1
 - Remove a Host block from the ssh config on the edit page
